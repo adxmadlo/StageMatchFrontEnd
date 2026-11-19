@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mot de passe oublié — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+
+<div class="auth">
+  <section class="auth-brand" aria-label="À propos de StageMatch">
+    <div class="brand" style="padding-left:0">
+      <span class="brand-mark" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
+      <span>
+        <span class="brand-name">StageMatch</span>
+        <span class="brand-tag">Plateforme de stages · Dakar</span>
+      </span>
+    </div>
+    <h1 class="auth-title">Un accès perdu,<br>pas le stage.</h1>
+    <p class="auth-sub">Entrez l’adresse e-mail de votre compte : nous vous envoyons un lien pour choisir un nouveau mot de passe. Le lien reste valable 60 minutes.</p>
+    <ul class="auth-list">
+      <li><i data-lucide="mail" aria-hidden="true"></i><span>Le message arrive sur l’adresse liée à votre compte StageMatch.</span></li>
+      <li><i data-lucide="shield-check" aria-hidden="true"></i><span>Aucune information ne révèle si une adresse existe dans la base.</span></li>
+      <li><i data-lucide="life-buoy" aria-hidden="true"></i><span>Besoin d’aide ? Contactez l’administrateur de votre établissement.</span></li>
+    </ul>
+    <div class="auth-stats">
+      <div class="auth-stat"><b>7 j</b><span>validité d’une invitation</span></div>
+      <div class="auth-stat"><b>12</b><span>caractères minimum</span></div>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-form" x-data="pageOubli()">
+
+      <div class="auth-topbar">
+        <a href="connexion.html" class="small">← Retour à la connexion</a>
+        <div x-data="themeBouton()">
+          <button type="button" class="icon-btn" @click="basculer()"
+                  :aria-label="theme === 'dark' ? 'Activer le thème clair' : 'Activer le thème sombre'">
+            <span x-show="theme === 'dark'"><i data-lucide="sun" aria-hidden="true"></i></span>
+            <span x-show="theme !== 'dark'"><i data-lucide="moon" aria-hidden="true"></i></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="auth-mobile-brand">
+        <span class="brand-mark" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
+        <span class="brand-name">StageMatch</span>
+      </div>
+
+      <!-- État 1 : saisie de l'e-mail -->
+      <div x-show="!envoye" x-cloak>
+        <h1>Mot de passe oublié</h1>
+        <p class="auth-lead">Indiquez votre adresse e-mail : vous recevrez un lien de réinitialisation.</p>
+
+        <form @submit.prevent="envoyer()" novalidate>
+          <div class="stack" style="gap:14px">
+            <div class="field">
+              <label class="label" for="email">Adresse e-mail <span class="req" aria-hidden="true">*</span></label>
+              <!-- [BDD] utilisateur.email -->
+              <input class="input" id="email" name="email" type="email" autocomplete="email"
+                     placeholder="prenom.nom@ucao.edu.sn" x-model="email"
+                     :aria-invalid="!!erreur" aria-describedby="err-email">
+              <p class="erreur" id="err-email" x-show="erreur" x-cloak>
+                <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreur"></span>
+              </p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" :class="chargement && 'is-loading'" :disabled="chargement">
+              <span x-text="chargement ? 'Envoi…' : 'Envoyer le lien'"></span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- État 2 : confirmation -->
+      <div x-show="envoye" x-cloak>
+        <div class="empty-icon" style="margin:0 0 14px;background:var(--success-soft);color:var(--success)">
+          <i data-lucide="mail-check" aria-hidden="true"></i>
+        </div>
+        <h1>Vérifiez votre boîte mail</h1>
+        <p class="auth-lead" x-text="message"></p>
+        <a class="btn btn-secondary btn-block" href="connexion.html">Retour à la connexion</a>
+        <p class="auth-foot">Rien reçu ? <button type="button" class="link-btn" @click="envoye = false">Réessayer</button></p>
+      </div>
+
+      <p class="tiny text-muted" style="margin-top:24px;text-align:center">
+        <a href="#" class="text-muted">Confidentialité</a> · <a href="#" class="text-muted">Assistance</a>
+      </p>
+    </div>
+  </section>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* [SIDATY] Ton endpoint POST /api/auth/mot-de-passe-oublie envoie le mail.
+     On affiche le même message que l'adresse existe ou non (bonne pratique). */
+  function pageOubli() {
+    return {
+      email: '',
+      erreur: '',
+      chargement: false,
+      envoye: false,
+      message: '',
+
+      async envoyer() {
+        this.erreur = SM.valid.email(this.email);
+        if (this.erreur) return;
+
+        this.chargement = true;
+        var res = await SM.api.demanderReinitialisation({ email: this.email });
+        this.chargement = false;
+
+        if (!res.ok) { this.erreur = res.message; return; }
+        this.message = res.message;
+        this.envoye = true;
+      }
+    };
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

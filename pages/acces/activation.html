@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activer mon compte — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+
+<div class="auth">
+  <section class="auth-brand" aria-label="À propos de StageMatch">
+    <div class="brand" style="padding-left:0">
+      <span class="brand-mark" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
+      <span>
+        <span class="brand-name">StageMatch</span>
+        <span class="brand-tag">Plateforme de stages · Dakar</span>
+      </span>
+    </div>
+    <h1 class="auth-title">Bienvenue<br>dans l’équipe.</h1>
+    <p class="auth-sub">Votre compte a été créé par l’administration de StageMatch. Choisissez votre mot de passe pour l’activer.</p>
+    <ul class="auth-list">
+      <li><i data-lucide="timer" aria-hidden="true"></i><span>Le lien d’invitation est valable 7 jours, puis il expire.</span></li>
+      <li><i data-lucide="key-round" aria-hidden="true"></i><span>12 caractères minimum, avec au moins une lettre et un chiffre.</span></li>
+      <li><i data-lucide="shield-check" aria-hidden="true"></i><span>Le mot de passe est haché côté serveur, jamais dans le navigateur.</span></li>
+    </ul>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-form" x-data="pageActivation()" x-init="init()">
+
+      <div class="auth-topbar">
+        <a href="connexion.html" class="small">← Retour à la connexion</a>
+        <div x-data="themeBouton()">
+          <button type="button" class="icon-btn" @click="basculer()"
+                  :aria-label="theme === 'dark' ? 'Activer le thème clair' : 'Activer le thème sombre'">
+            <span x-show="theme === 'dark'"><i data-lucide="sun" aria-hidden="true"></i></span>
+            <span x-show="theme !== 'dark'"><i data-lucide="moon" aria-hidden="true"></i></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="auth-mobile-brand">
+        <span class="brand-mark" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
+        <span class="brand-name">StageMatch</span>
+      </div>
+
+      <!-- Invitation valide -->
+      <div x-show="!reussi && invitation">
+        <h1>Activer mon compte</h1>
+        <p class="auth-lead">Invitation pour <strong x-text="invitation ? invitation.email : ''"></strong> — <span x-text="invitation ? invitation.roleLabel : ''"></span>.</p>
+
+        <div class="tile" style="margin-bottom:16px">
+          <div class="row" style="gap:8px">
+            <i data-lucide="calendar-clock" style="width:16px;height:16px;color:var(--muted)" aria-hidden="true"></i>
+            <span class="small">Lien valable jusqu’au <strong x-text="invitation ? invitation.expiration : ''"></strong></span>
+          </div>
+        </div>
+
+        <!-- [BDD] le token vient de invitation.token (jamais deviné côté front) -->
+        <form @submit.prevent="activer()" novalidate>
+          <div class="stack" style="gap:14px">
+            <div class="field">
+              <label class="label" for="mot_de_passe">Mot de passe <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="mot_de_passe" name="mot_de_passe" type="password"
+                     autocomplete="new-password" placeholder="12 caractères minimum"
+                     x-model="form.mot_de_passe" :aria-invalid="!!erreurs.mot_de_passe" aria-describedby="aide-mdp">
+              <p class="help" id="aide-mdp">Au moins 12 caractères, une lettre et un chiffre.</p>
+              <p class="erreur" x-show="erreurs.mot_de_passe" x-cloak>
+                <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.mot_de_passe"></span>
+              </p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="confirmation">Confirmer le mot de passe <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="confirmation" name="confirmation" type="password"
+                     autocomplete="new-password" placeholder="Ressaisir le mot de passe"
+                     x-model="form.confirmation" :aria-invalid="!!erreurs.confirmation">
+              <p class="erreur" x-show="erreurs.confirmation" x-cloak>
+                <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.confirmation"></span>
+              </p>
+            </div>
+
+            <div class="notice-erreur" x-show="global" x-cloak role="alert">
+              <i data-lucide="alert-triangle" aria-hidden="true"></i><span x-text="global"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" :class="chargement && 'is-loading'" :disabled="chargement">
+              <span x-text="chargement ? 'Activation…' : 'Activer mon compte'"></span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Lien invalide ou expiré : on demande le token à la main -->
+      <div x-show="!reussi && !invitation" x-cloak>
+        <h1>Lien d’activation</h1>
+        <p class="auth-lead" x-text="message || 'Collez le code reçu dans votre e-mail d’invitation.'"></p>
+
+        <form @submit.prevent="verifierToken()" novalidate>
+          <div class="stack" style="gap:14px">
+            <div class="field">
+              <label class="label" for="token">Code d’invitation <span class="req" aria-hidden="true">*</span></label>
+              <input class="input mono" id="token" name="token" type="text" x-model="form.token"
+                     placeholder="inv-xxxxxxxxxxxx" autocomplete="one-time-code">
+              <p class="help">Le code se trouve dans le lien : activation.html?token=…</p>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Vérifier le code</button>
+          </div>
+        </form>
+
+        <a class="btn btn-secondary btn-block" style="margin-top:12px" href="connexion.html">Retour à la connexion</a>
+
+        <div class="aide" style="margin-top:20px">
+          <i data-lucide="flask-conical" aria-hidden="true"></i>
+          <div><strong>Démo :</strong> utilise le code <span class="mono">inv-7f3c9a2e1b4d</span> (valide 7 jours). Le code <span class="mono">inv-2b8e4f7a9c10</span> est expiré pour tester l’erreur.</div>
+        </div>
+      </div>
+
+      <!-- Succès -->
+      <div x-show="reussi" x-cloak>
+        <div class="empty-icon" style="margin:0 0 14px;background:var(--success-soft);color:var(--success)">
+          <i data-lucide="check-circle-2" aria-hidden="true"></i>
+        </div>
+        <h1>Compte activé</h1>
+        <p class="auth-lead">Votre mot de passe est enregistré. Vous pouvez maintenant vous connecter à StageMatch.</p>
+        <a class="btn btn-primary btn-lg btn-block" href="connexion.html">Aller à la connexion</a>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Activation d'invitation
+     [SIDATY] POST /api/auth/activation { token, mot_de_passe }
+     -> { ok, data: { utilisateur }, message }
+     Le trigger trg_invitation_bi gère les dates, pas le front.
+     =================================================================== */
+  function pageActivation() {
+    return {
+      form: { token: '', mot_de_passe: '', confirmation: '' },
+      erreurs: {},
+      global: '',
+      chargement: false,
+      invitation: null,
+      reussi: false,
+      message: '',
+
+      init() {
+        var params = new URLSearchParams(window.location.search);
+        var token = params.get('token');
+        if (token) {
+          this.form.token = token;
+          this.verifierToken();
+        }
+      },
+
+      verifierToken() {
+        this.global = '';
+        this.message = '';
+        var brut = String(this.form.token || '').trim();
+        if (!brut) { this.message = 'Collez le code reçu dans votre e-mail d’invitation.'; return; }
+
+        /* Lecture locale pour l'affichage (en vrai : GET /api/invitations/{token}) */
+        var inv = (SM.db.invitation || []).find(function (i) { return i.token === brut; });
+        if (!inv) { this.message = 'Lien d’activation introuvable. Vérifiez le code reçu par e-mail.'; return; }
+        if (inv.statut === 'activee') { this.message = 'Cette invitation a déjà été utilisée. Connectez-vous directement.'; return; }
+        if (new Date(inv.date_expiration) < new Date()) { this.message = 'Cette invitation a expiré (7 jours). Demandez-en une nouvelle à l’administrateur.'; return; }
+
+        var u = SM.ui.utilisateur(inv.id_user);
+        this.invitation = {
+          token: inv.token,
+          id_user: inv.id_user,
+          email: u ? u.email : '',
+          roleLabel: u ? SM.label('role', u.role) : '',
+          expiration: SM.ui.fmtDate(inv.date_expiration)
+        };
+      },
+
+      async activer() {
+        this.erreurs = {};
+        this.global = '';
+        this.erreurs.mot_de_passe = SM.valid.motDePasse(this.form.mot_de_passe);
+        this.erreurs.confirmation = SM.valid.confirmation(this.form.mot_de_passe, this.form.confirmation);
+        if (!SM.valid.estValide(this.erreurs)) return;
+
+        this.chargement = true;
+        var res = await SM.api.activerInvitation({
+          token: this.form.token,
+          mot_de_passe: this.form.mot_de_passe
+        });
+        this.chargement = false;
+
+        if (!res.ok) { this.global = res.message; return; }
+        this.reussi = true;
+        SM.ui.toast(res.message, 'success');
+      }
+    };
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

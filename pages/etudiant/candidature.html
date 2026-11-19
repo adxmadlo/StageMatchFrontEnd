@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postuler — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageCandidature()" x-init="init()">
+
+      <nav aria-label="Fil d’Ariane" class="small" style="margin-bottom:14px">
+        <a href="offres.html">Offres</a>
+        <span class="text-muted" aria-hidden="true"> / </span>
+        <a :href="offre ? 'offre.html?id=' + offre.id_offre : 'offres.html'" x-text="offre ? offre.intitule : 'Offre'"></a>
+        <span class="text-muted" aria-hidden="true"> / </span>
+        <span class="text-muted">Candidature</span>
+      </nav>
+
+      <template x-if="chargement">
+        <div class="card skeleton" style="height:320px"></div>
+      </template>
+
+      <template x-if="!chargement && !offre">
+        <div class="card empty">
+          <div class="empty-icon"><i data-lucide="file-question" aria-hidden="true"></i></div>
+          <p class="empty-title">Offre introuvable</p>
+          <a class="btn btn-primary btn-sm" style="margin-top:14px" href="offres.html">Voir les offres</a>
+        </div>
+      </template>
+
+      <!-- Succès -->
+      <template x-if="!chargement && envoye">
+        <div class="card" style="max-width:640px;margin:40px auto">
+          <div class="card-body" style="text-align:center;padding:34px">
+            <div class="empty-icon" style="margin:0 auto 14px;background:var(--success-soft);color:var(--success)">
+              <i data-lucide="send" aria-hidden="true"></i>
+            </div>
+            <h1 class="page-title">Candidature envoyée</h1>
+            <p class="text-muted" style="margin-top:8px">Votre dossier est transmis à l’entreprise. Vous serez notifié à chaque changement de statut.</p>
+
+            <div class="cols-2" style="margin-top:20px;text-align:left">
+              <div class="tile">
+                <div class="tile-label">Référence</div>
+                <div class="tile-value mono" x-text="resultat ? resultat.reference : ''"></div>
+              </div>
+              <div class="tile">
+                <div class="tile-label">Score de correspondance</div>
+                <div class="tile-value" x-text="resultat ? resultat.score + '/100' : ''"></div>
+              </div>
+            </div>
+
+            <div class="row" style="justify-content:center;gap:10px;margin-top:22px">
+              <a class="btn btn-secondary" href="offres.html">Voir d’autres offres</a>
+              <a class="btn btn-primary" href="candidatures.html">Suivre mes candidatures</a>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- Formulaire -->
+      <template x-if="offre">
+      <div x-show="!chargement && !envoye" x-cloak>
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Postuler — <span x-text="offre ? offre.intitule : ''"></span></h1>
+            <p class="page-subtitle">
+              <span x-text="entreprise ? entreprise.nom : ''"></span> ·
+              <span x-text="offre ? SM.label('modalite', offre.modalite) : ''"></span> ·
+              clôture le <span x-text="offre ? SM.ui.fmtDate(offre.date_limite) : ''"></span>
+            </p>
+          </div>
+          <div class="row" x-show="score">
+            <div x-html="SM.ui.anneau(score, 54)"></div>
+            <div class="tiny text-muted" style="max-width:150px">Votre score sur cette offre</div>
+          </div>
+        </div>
+
+        <div class="cols-2-1">
+          <!-- Formulaire -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Lettre de motivation</h2>
+              <span class="tiny text-muted" x-text="lettre.length + ' caractères'"></span>
+            </div>
+            <div class="card-body">
+
+              <div class="alerte" x-show="dejaPostule" x-cloak style="margin-bottom:16px">
+                <i data-lucide="alert-triangle" aria-hidden="true"></i>
+                <div>Vous avez déjà candidaté à cette offre. Une seule candidature par offre est autorisée.
+                  <a href="candidatures.html">Voir ma candidature</a>.</div>
+              </div>
+
+              <form @submit.prevent="envoyer()" novalidate class="stack" style="gap:16px">
+
+                <div class="field">
+                  <label class="label" for="id_modele">Partir d’un modèle</label>
+                  <!-- [BDD] candidature.id_modele -> modele_lettre.id_modele (nullable) -->
+                  <select class="select" id="id_modele" name="id_modele" x-model="form.id_modele" @change="appliquerModele()">
+                    <option value="">Écrire ma lettre moi-même</option>
+                    <template x-for="m in modeles" :key="m.id_modele">
+                      <option :value="m.id_modele" x-text="m.titre"></option>
+                    </template>
+                  </select>
+                  <p class="help">Le modèle est pré-rempli, puis vous pouvez tout modifier librement.</p>
+                </div>
+
+                <div class="field">
+                  <label class="label" for="lettre">Votre lettre <span class="req" aria-hidden="true">*</span></label>
+                  <!-- [BDD] candidature.lettre TEXT -->
+                  <textarea class="textarea" id="lettre" name="lettre" rows="14" x-ref="lettre"
+                            x-model="form.lettre" :aria-invalid="!!erreurs.lettre" aria-describedby="aide-lettre"></textarea>
+                  <p class="erreur" x-show="erreurs.lettre" x-cloak>
+                    <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.lettre"></span>
+                  </p>
+                </div>
+
+                <div class="field">
+                  <span class="label">Insérer une variable</span>
+                  <div class="row wrap" style="gap:6px">
+                    <!-- [SIDATY] les accolades des variables viennent de SM.ui.varLettre() :
+                         aucune accolade Blade dans ce HTML, tu n'as rien à échapper. -->
+                    <template x-for="v in variablesLettre" :key="v">
+                      <button type="button" class="chip chip-select"
+                              @click="inserer(SM.ui.varLettre(v))" x-text="SM.ui.varLettre(v)"></button>
+                    </template>
+                  </div>
+                  <p class="help" id="aide-lettre">Les variables sont remplacées automatiquement à l’envoi et dans l’aperçu à droite.</p>
+                </div>
+
+                <div class="notice-erreur" x-show="global" x-cloak role="alert">
+                  <i data-lucide="alert-triangle" aria-hidden="true"></i><span x-text="global"></span>
+                </div>
+
+                <div class="row wrap" style="gap:10px">
+                  <a class="btn btn-secondary" :href="'offre.html?id=' + offre.id_offre">Annuler</a>
+                  <button type="submit" class="btn btn-primary" style="flex:1"
+                          :class="envoi && 'is-loading'" :disabled="envoi || dejaPostule">
+                    <i data-lucide="send" aria-hidden="true"></i>
+                    <span x-text="envoi ? 'Envoi…' : 'Envoyer ma candidature'"></span>
+                  </button>
+                </div>
+
+                <p class="tiny text-muted">
+                  En envoyant, votre profil, vos documents et cette lettre sont partagés avec
+                  <span x-text="entreprise ? entreprise.nom : 'l’entreprise'"></span> et votre professeur référent.
+                </p>
+              </form>
+            </div>
+          </section>
+
+          <!-- Aperçu -->
+          <aside class="stack" style="position:sticky;top:calc(var(--header-h) + 16px)">
+            <section class="card">
+              <div class="card-head">
+                <h2 class="section-title">Aperçu</h2>
+                <span class="badge badge-success" x-show="lettre.length > 0">Variables remplacées</span>
+              </div>
+              <div class="card-body">
+                <div class="lettre-apercu" x-text="apercu"></div>
+                <p class="help" style="margin-top:8px">Aperçu indicatif : la mise en forme finale est gérée par l’entreprise.</p>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Récapitulatif</h2></div>
+              <div class="card-body stack" style="gap:10px">
+                <div class="score-detail"><span>Étudiant</span><span class="strong" x-text="moi ? moi.prenom + ' ' + moi.nom : ''"></span></div>
+                <div class="score-detail"><span>Programme</span><span class="strong" x-text="programme ? programme.nom : '—'"></span></div>
+                <div class="score-detail"><span>Score</span><span class="strong" x-text="score ? score + '/100' : '—'"></span></div>
+                <div class="score-detail"><span>Documents</span><span class="strong" x-text="documents.length + ' pièce(s)'"></span></div>
+                <p class="tiny text-muted" x-show="documents.length < 3">
+                  Il manque peut-être une pièce :
+                  <a href="profil.html">compléter mon dossier</a>.
+                </p>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+      </template>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-etudiant.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Candidature (sp_postuler)
+     [SIDATY] POST /api/candidatures
+       corps : { id_offre, id_modele, lettre }   (id_etudiant = auth()->id())
+       attendu : { ok, data: { id_candidature, reference, score }, message }
+     Ta procédure sp_postuler fait déjà : insert + référence + score.
+     Le trigger trg_candidature_bi refusera si l'offre est fermée.
+     =================================================================== */
+  function pageCandidature() {
+    return {
+      chargement: true,
+      user: null,
+      moi: null,
+      offre: null,
+      entreprise: null,
+      programme: null,
+      modeles: [],
+      documents: [],
+      form: { id_modele: '', lettre: '' },
+      erreurs: {},
+      global: '',
+      envoi: false,
+      envoye: false,
+      resultat: null,
+      score: 0,
+      dejaPostule: false,
+
+      async init() {
+        var params = new URLSearchParams(window.location.search);
+        var idOffre = params.get('id_offre');
+        this.user = SM.session.utilisateur();
+        this.moi = SM.ui.utilisateur(this.user.id_user);
+
+        var resOffre = await SM.api.offre.lire(idOffre);
+        if (!resOffre.ok || !resOffre.data) { this.chargement = false; return; }
+        this.offre = resOffre.data;
+        this.entreprise = SM.ui.entreprise(this.offre.id_entreprise);
+        this.programme = SM.ui.programme(this.offre.id_programme);
+        this.documents = SM.ui.documentsEtudiant(this.user.id_user);
+
+        var resModeles = await SM.api.modele_lettre.lister();
+        this.modeles = resModeles.data || [];
+
+        var resScore = await SM.api.calculerScore({ id_etudiant: this.user.id_user, id_offre: this.offre.id_offre });
+        this.score = resScore.ok ? resScore.data.score : 0;
+
+        var resCand = await SM.api.candidature.lister({ id_etudiant: this.user.id_user, id_offre: this.offre.id_offre });
+        this.dejaPostule = resCand.ok && resCand.data.length > 0;
+
+        /* Lettre par défaut : le premier modèle si dispo */
+        if (this.modeles.length) {
+          this.form.id_modele = this.modeles[0].id_modele;
+          this.form.lettre = this.remplir(this.modeles[0].contenu);
+        }
+
+        this.chargement = false;
+      },
+
+      /* Remplace les variables côté aperçu (le serveur le refera de toute façon) */
+      remplir(contenu) {
+        var competences = SM.ui.competencesOffre(this.offre.id_offre).map(function (c) { return c.libelle; }).join(', ');
+        return SM.ui.lettreRendue(contenu, {
+          nom: this.moi ? this.moi.prenom + ' ' + this.moi.nom : '',
+          entreprise: this.entreprise ? this.entreprise.nom : '',
+          poste: this.offre ? this.offre.intitule : '',
+          competences: competences
+        });
+      },
+
+      appliquerModele() {
+        if (!this.form.id_modele) return;
+        var m = this.modeles.find(function (x) { return Number(x.id_modele) === Number(this.form.id_modele); }.bind(this));
+        if (m) this.form.lettre = this.remplir(m.contenu);
+      },
+
+      inserer(variable) {
+        var el = this.$refs.lettre;
+        var debut = (el && el.selectionStart !== null) ? el.selectionStart : this.form.lettre.length;
+        var fin = (el && el.selectionEnd !== null) ? el.selectionEnd : debut;
+        this.form.lettre = this.form.lettre.slice(0, debut) + variable + this.form.lettre.slice(fin);
+        var self = this;
+        this.$nextTick(function () {
+          if (!el) return;
+          el.focus();
+          var pos = debut + variable.length;
+          el.setSelectionRange(pos, pos);
+        });
+      },
+
+      get lettre() { return this.form.lettre || ''; },
+      get variablesLettre() { return SM.ui.VARIABLES_LETTRE; },
+
+      get apercu() {
+        return this.remplir(this.form.lettre || '');
+      },
+
+      async envoyer() {
+        this.erreurs = {};
+        this.global = '';
+        if (!String(this.form.lettre).trim()) {
+          this.erreurs.lettre = 'La lettre de motivation est obligatoire.';
+        } else if (String(this.form.lettre).trim().length < 60) {
+          this.erreurs.lettre = 'Votre lettre est un peu courte : développez votre motivation (60 caractères minimum).';
+        }
+        if (!SM.valid.estValide(this.erreurs)) return;
+        if (this.dejaPostule) { this.global = 'Vous avez déjà candidaté à cette offre.'; return; }
+
+        this.envoi = true;
+        var res = await SM.api.postuler({
+          id_offre: this.offre.id_offre,
+          id_modele: this.form.id_modele ? Number(this.form.id_modele) : null,
+          lettre: this.form.lettre
+        });
+        this.envoi = false;
+
+        if (!res.ok) { this.global = res.message; return; }
+        this.resultat = res.data;
+        this.envoye = true;
+        SM.ui.toast(res.message, 'success');
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'etudiant',
+    page: 'offres',
+    titre: 'Postuler',
+    sousTitre: 'Lettre de motivation'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

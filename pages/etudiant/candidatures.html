@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes candidatures — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageCandidatures()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Mes candidatures</h1>
+          <p class="page-subtitle">Suivez chaque étape : envoi, présélection, entretien, décision. L’historique est en lecture seule.</p>
+        </div>
+        <a class="btn btn-primary" href="offres.html"><i data-lucide="plus" aria-hidden="true"></i> Nouvelle candidature</a>
+      </div>
+
+      <!-- Filtres -->
+      <section class="card" style="margin-bottom:18px">
+        <div class="card-body row wrap" style="gap:14px">
+          <div class="pill-tabs" role="tablist" aria-label="Filtrer par statut">
+            <button type="button" class="pill-tab" role="tab" :aria-selected="filtre === ''" @click="filtre = ''">
+              Toutes <span x-text="'(' + candidatures.length + ')'"></span>
+            </button>
+            <template x-for="s in statuts" :key="s.value">
+              <button type="button" class="pill-tab" role="tab" :aria-selected="filtre === s.value"
+                      @click="filtre = s.value">
+                <span x-text="s.label"></span> <span x-text="'(' + compter(s.value) + ')'"></span>
+              </button>
+            </template>
+          </div>
+          <div class="spacer"></div>
+          <div class="header-search" style="min-width:220px">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <label class="sr-only" for="filtre-cand">Rechercher une candidature</label>
+            <input id="filtre-cand" type="search" placeholder="Offre, entreprise…" x-model="recherche">
+          </div>
+        </div>
+      </section>
+
+      <template x-if="chargement">
+        <div class="stack">
+          <div class="card skeleton" style="height:120px"></div>
+          <div class="card skeleton" style="height:120px"></div>
+        </div>
+      </template>
+
+      <div class="stack" x-show="!chargement">
+        <template x-if="resultats.length === 0">
+          <div class="card empty">
+            <div class="empty-icon"><i data-lucide="inbox" aria-hidden="true"></i></div>
+            <p class="empty-title">Aucune candidature</p>
+            <p class="small">Aucune candidature ne correspond à ce filtre.</p>
+            <a class="btn btn-primary btn-sm" style="margin-top:14px" href="offres.html">Parcourir les offres</a>
+          </div>
+        </template>
+
+        <template x-for="c in resultats" :key="c.id_candidature">
+          <article class="card">
+            <div class="card-body">
+              <div class="row wrap" style="gap:14px;align-items:flex-start">
+                <div style="min-width:0;flex:1">
+                  <div class="row wrap" style="gap:8px;margin-bottom:6px">
+                    <span x-html="SM.ui.badge('statut_candidature', c.statut)"></span>
+                    <span class="badge badge-neutral mono" x-text="c.reference"></span>
+                    <span class="tiny text-muted" x-text="'Envoyée le ' + SM.ui.fmtDate(c.date_envoi)"></span>
+                  </div>
+                  <h2 style="font-size:15.5px">
+                    <a :href="'offre.html?id=' + c.id_offre" x-text="offreDe(c) ? offreDe(c).intitule : 'Offre supprimée'"></a>
+                  </h2>
+                  <p class="small text-muted" x-text="offreDe(c) ? SM.ui.entreprise(offreDe(c).id_entreprise).nom : ''"></p>
+                </div>
+
+                <div class="row" style="gap:14px">
+                  <div style="text-align:center">
+                    <div x-html="SM.ui.anneau(c.score, 54)"></div>
+                    <span class="tiny text-muted">score</span>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm"
+                          @click="ouvrir = (ouvrir === c.id_candidature ? null : c.id_candidature)"
+                          :aria-expanded="ouvrir === c.id_candidature">
+                    <i data-lucide="history" aria-hidden="true"></i>
+                    <span x-text="ouvrir === c.id_candidature ? 'Masquer le suivi' : 'Voir le suivi'"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Chronologie -->
+              <div x-show="ouvrir === c.id_candidature" x-cloak style="margin-top:18px">
+                <hr style="margin:0 0 16px">
+                <div class="cols-2-1">
+                  <div>
+                    <h3 class="section-title" style="margin-bottom:12px">Historique</h3>
+                    <div class="timeline">
+                      <template x-for="h in historique(c.id_candidature)" :key="h.id_historique">
+                        <div class="tl-item" :class="classeHistorique(h.nouveau_statut)">
+                          <span class="tl-dot" aria-hidden="true"></span>
+                          <div class="row wrap" style="gap:8px">
+                            <span class="tl-title" x-text="SM.label('statut_candidature', h.nouveau_statut)"></span>
+                            <span class="tl-meta" x-text="SM.ui.fmtDateHeure(h.date_changement)"></span>
+                          </div>
+                          <div class="tl-meta" x-text="h.commentaire || ''" x-show="h.commentaire"></div>
+                          <div class="tl-meta" x-show="h.id_auteur" x-text="'par ' + SM.ui.nomComplet(h.id_auteur)"></div>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+
+                  <div class="stack" style="gap:12px">
+                    <div class="tile">
+                      <div class="tile-label">Score et explication</div>
+                      <div class="tile-value" x-text="c.score + '/100'"></div>
+                      <p class="tiny text-muted" style="margin-top:6px" x-text="c.explication_score"></p>
+                      <div class="progress" style="margin-top:8px">
+                        <span :style="'width:' + c.score + '%'" :class="c.score >= 75 ? 'progress-success' : (c.score < 50 ? 'progress-warn' : '')"></span>
+                      </div>
+                    </div>
+                    <div class="tile" x-show="entretien(c)">
+                      <div class="tile-label">Entretien</div>
+                      <div class="tile-value" x-text="SM.ui.fmtDateHeure(entretien(c).date_heure)"></div>
+                      <p class="small text-muted" x-text="entretien(c).lieu"></p>
+                      <p class="tiny text-muted" x-show="entretien(c).intervenants" x-text="entretien(c).intervenants"></p>
+                    </div>
+                    <div class="tile" x-show="c.statut === 'accepte'">
+                      <div class="tile-label">Proposition reçue</div>
+                      <p class="small" style="margin:4px 0 8px">Vous pouvez confirmer ou décliner ce stage dans « Mon stage ».</p>
+                      <a class="btn btn-primary btn-sm btn-block" href="stage.html">Ouvrir Mon stage</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </template>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-etudiant.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Mes candidatures + chronologie
+     [SIDATY] GET /api/candidature?id_etudiant={id}
+              GET /api/historique_candidature?id_candidature={id}
+     L'historique est écrit par les triggers, jamais par le front.
+     =================================================================== */
+  function pageCandidatures() {
+    return {
+      chargement: true,
+      candidatures: [],
+      historiques: [],
+      entretiens: [],
+      filtre: '',
+      recherche: '',
+      ouvrir: null,
+
+      async init() {
+        var u = SM.session.utilisateur();
+        var res = await Promise.all([
+          SM.api.candidature.lister({ id_etudiant: u.id_user }),
+          SM.api.historique_candidature.lister(),
+          SM.api.entretien.lister()
+        ]);
+        this.candidatures = (res[0].data || []).sort(function (a, b) {
+          return new Date(b.date_envoi) - new Date(a.date_envoi);
+        });
+        this.historiques = res[1].data || [];
+        this.entretiens = res[2].data || [];
+        this.chargement = false;
+      },
+
+      get statuts() { return SM.options('statut_candidature'); },
+
+      get resultats() {
+        var moi = this;
+        var q = String(this.recherche || '').toLowerCase().trim();
+        return this.candidatures.filter(function (c) {
+          if (moi.filtre && c.statut !== moi.filtre) return false;
+          if (q) {
+            var o = moi.offreDe(c);
+            var ent = o ? SM.ui.entreprise(o.id_entreprise) : null;
+            var texte = ((o ? o.intitule : '') + ' ' + (ent ? ent.nom : '')).toLowerCase();
+            if (texte.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      },
+
+      compter: function (statut) {
+        return this.candidatures.filter(function (c) { return c.statut === statut; }).length;
+      },
+
+      offreDe: function (c) { return SM.ui.offre(c.id_offre); },
+
+      historique: function (idCandidature) {
+        return this.historiques
+          .filter(function (h) { return Number(h.id_candidature) === Number(idCandidature); })
+          .sort(function (a, b) { return new Date(a.date_changement) - new Date(b.date_changement); });
+      },
+
+      entretien: function (c) {
+        return this.entretiens.find(function (e) { return Number(e.id_candidature) === Number(c.id_candidature); });
+      },
+
+      classeHistorique: function (statut) {
+        if (statut === 'accepte') return 'ok';
+        if (statut === 'refuse') return 'ko';
+        if (statut === 'preselectionne') return 'actif';
+        return '';
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'etudiant',
+    page: 'candidatures',
+    titre: 'Mes candidatures',
+    sousTitre: 'Suivi et historique'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

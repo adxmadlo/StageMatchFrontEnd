@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Créer un compte étudiant — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+
+<div class="auth">
+  <section class="auth-brand" aria-label="À propos de StageMatch">
+    <div class="brand" style="padding-left:0">
+      <span class="brand-mark" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
+      <span>
+        <span class="brand-name">StageMatch</span>
+        <span class="brand-tag">Plateforme de stages · Dakar</span>
+      </span>
+    </div>
+    <h1 class="auth-title">Votre stage<br>commence ici.</h1>
+    <p class="auth-sub">Créez votre compte étudiant en deux étapes. Vous pourrez compléter vos compétences, vos disponibilités et vos documents juste après.</p>
+    <ul class="auth-list">
+      <li><i data-lucide="sparkles" aria-hidden="true"></i><span>Un score de correspondance sur 100 pour chaque offre, avec son explication.</span></li>
+      <li><i data-lucide="file-check-2" aria-hidden="true"></i><span>Un dossier validé par votre professeur référent, visible par les entreprises.</span></li>
+      <li><i data-lucide="handshake" aria-hidden="true"></i><span>Un seul choix de stage confirmé par campagne, puis une convention suivie.</span></li>
+    </ul>
+    <div class="auth-stats">
+      <div class="auth-stat"><b>5</b><span>universités</span></div>
+      <div class="auth-stat"><b>3</b><span>entreprises</span></div>
+      <div class="auth-stat"><b>8</b><span>offres ouvertes</span></div>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-form" style="max-width:500px" x-data="pageInscription()">
+
+      <div class="auth-topbar">
+        <a href="connexion.html" class="small">← J’ai déjà un compte</a>
+        <div x-data="themeBouton()">
+          <button type="button" class="icon-btn" @click="basculer()"
+                  :aria-label="theme === 'dark' ? 'Activer le thème clair' : 'Activer le thème sombre'">
+            <span x-show="theme === 'dark'"><i data-lucide="sun" aria-hidden="true"></i></span>
+            <span x-show="theme !== 'dark'"><i data-lucide="moon" aria-hidden="true"></i></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="auth-mobile-brand">
+        <span class="brand-mark" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
+        <span class="brand-name">StageMatch</span>
+      </div>
+
+      <!-- Succès -->
+      <div x-show="reussi" x-cloak>
+        <div class="empty-icon" style="margin:0 0 14px;background:var(--success-soft);color:var(--success)">
+          <i data-lucide="check-circle-2" aria-hidden="true"></i>
+        </div>
+        <h1>Compte créé</h1>
+        <p class="auth-lead" x-text="message"></p>
+        <div class="aide" style="margin-bottom:16px">
+          <i data-lucide="info" aria-hidden="true"></i>
+          <div>Votre inscription est enregistrée. Votre professeur référent doit maintenant valider votre dossier ; vous pouvez déjà compléter votre profil et consulter les offres.</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg btn-block" @click="entrer()">Accéder à mon espace</button>
+        <a class="btn btn-secondary btn-block" style="margin-top:10px" href="connexion.html">Aller à la connexion</a>
+      </div>
+
+      <!-- Formulaire -->
+      <div x-show="!reussi">
+        <h1>Créer un compte étudiant</h1>
+        <p class="auth-lead">Étape <span x-text="etape"></span> sur 2 — <span x-text="etape === 1 ? 'votre compte' : 'votre profil étudiant'"></span>.</p>
+
+        <div class="steps" style="margin-bottom:22px" aria-label="Progression de l’inscription">
+          <div class="step" :class="etape >= 1 ? (etape === 1 ? 'courant' : 'fait') : ''">
+            <span class="step-dot" aria-hidden="true">1</span>
+            <span class="step-label">Compte</span>
+          </div>
+          <div class="step-line" aria-hidden="true"></div>
+          <div class="step" :class="etape === 2 ? 'courant' : ''">
+            <span class="step-dot" aria-hidden="true">2</span>
+            <span class="step-label">Profil</span>
+          </div>
+        </div>
+
+        <form @submit.prevent="etape === 1 ? suivant() : envoyer()" novalidate>
+
+          <!-- ÉTAPE 1 : compte utilisateur -->
+          <div x-show="etape === 1" class="stack" style="gap:14px">
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="prenom">Prénom <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] utilisateur.prenom -->
+                <input class="input" id="prenom" name="prenom" autocomplete="given-name" x-model="form.prenom"
+                       :aria-invalid="!!erreurs.prenom">
+                <p class="erreur" x-show="erreurs.prenom" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.prenom"></span></p>
+              </div>
+              <div class="field">
+                <label class="label" for="nom">Nom <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] utilisateur.nom -->
+                <input class="input" id="nom" name="nom" autocomplete="family-name" x-model="form.nom"
+                       :aria-invalid="!!erreurs.nom">
+                <p class="erreur" x-show="erreurs.nom" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.nom"></span></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="email">Adresse e-mail <span class="req" aria-hidden="true">*</span></label>
+              <!-- [BDD] utilisateur.email, UNIQUE en base -->
+              <input class="input" id="email" name="email" type="email" autocomplete="email"
+                     placeholder="prenom.nom@ucao.edu.sn" x-model="form.email" :aria-invalid="!!erreurs.email">
+              <p class="help">Utilisez votre adresse universitaire : elle sert d’identifiant.</p>
+              <p class="erreur" x-show="erreurs.email" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.email"></span></p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="telephone">Téléphone</label>
+              <!-- [BDD] utilisateur.telephone (NULL autorisé) -->
+              <input class="input" id="telephone" name="telephone" type="tel" autocomplete="tel"
+                     placeholder="77 123 45 67" x-model="form.telephone" :aria-invalid="!!erreurs.telephone">
+              <p class="erreur" x-show="erreurs.telephone" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.telephone"></span></p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="mot_de_passe">Mot de passe <span class="req" aria-hidden="true">*</span></label>
+              <!-- [BDD] utilisateur.mot_de_passe : on envoie la valeur, le hash se fait chez toi -->
+              <input class="input" id="mot_de_passe" name="mot_de_passe" type="password" autocomplete="new-password"
+                     x-model="form.mot_de_passe" :aria-invalid="!!erreurs.mot_de_passe" aria-describedby="aide-mdp">
+              <p class="help" id="aide-mdp">12 caractères minimum, avec au moins une lettre et un chiffre.</p>
+              <p class="erreur" x-show="erreurs.mot_de_passe" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.mot_de_passe"></span></p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="confirmation">Confirmer le mot de passe <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="confirmation" name="confirmation" type="password" autocomplete="new-password"
+                     x-model="form.confirmation" :aria-invalid="!!erreurs.confirmation">
+              <p class="erreur" x-show="erreurs.confirmation" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.confirmation"></span></p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Continuer</button>
+            <p class="tiny text-muted" style="text-align:center">Seuls les étudiants des universités référencées peuvent s’inscrire.</p>
+          </div>
+
+          <!-- ÉTAPE 2 : profil étudiant -->
+          <div x-show="etape === 2" class="stack" style="gap:14px">
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="id_universite">Université <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] etudiant.id_universite -> universite.id_universite -->
+                <select class="select" id="id_universite" name="id_universite" x-model="form.id_universite"
+                        @change="changerUniversite()" :aria-invalid="!!erreurs.id_universite">
+                  <option value="">Choisir…</option>
+                  <template x-for="u in universites" :key="u.id_universite">
+                    <option :value="u.id_universite" x-text="u.sigle + ' — ' + u.nom"></option>
+                  </template>
+                </select>
+                <p class="erreur" x-show="erreurs.id_universite" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.id_universite"></span></p>
+              </div>
+
+              <div class="field">
+                <label class="label" for="id_programme">Programme <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] etudiant.id_programme -> programme.id_programme -->
+                <select class="select" id="id_programme" name="id_programme" x-model="form.id_programme"
+                        @change="changerProgramme()" :disabled="!form.id_universite" :aria-invalid="!!erreurs.id_programme">
+                  <option value="" x-text="form.id_universite ? 'Choisir…' : 'Choisir l’université d’abord'"></option>
+                  <template x-for="p in programmesFiltres" :key="p.id_programme">
+                    <option :value="p.id_programme" x-text="p.nom"></option>
+                  </template>
+                </select>
+                <p class="erreur" x-show="erreurs.id_programme" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.id_programme"></span></p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="annee_etudes">Année d’études <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] etudiant.annee_etudes TINYINT, limité aux niveaux_autorises du programme -->
+                <select class="select" id="annee_etudes" name="annee_etudes" x-model="form.annee_etudes"
+                        :disabled="!form.id_programme" :aria-invalid="!!erreurs.annee_etudes">
+                  <option value="">Choisir…</option>
+                  <template x-for="a in anneesDisponibles" :key="a.valeur + '-' + a.label">
+                    <option :value="a.valeur" x-text="a.label"></option>
+                  </template>
+                </select>
+                <p class="erreur" x-show="erreurs.annee_etudes" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.annee_etudes"></span></p>
+              </div>
+
+              <div class="field">
+                <label class="label" for="matricule">Numéro étudiant <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] etudiant.matricule VARCHAR(30) UNIQUE -->
+                <input class="input" id="matricule" name="matricule" x-model="form.matricule"
+                       placeholder="UCAO-2024-0137" :aria-invalid="!!erreurs.matricule">
+                <p class="erreur" x-show="erreurs.matricule" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.matricule"></span></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="classe">Classe</label>
+              <!-- [BDD] etudiant.classe VARCHAR(50) -->
+              <input class="input" id="classe" name="classe" x-model="form.classe" placeholder="L3 Info A">
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="date_dispo_debut">Disponible à partir du <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] etudiant.date_dispo_debut (CHECK fin >= debut) -->
+                <input class="input" id="date_dispo_debut" name="date_dispo_debut" type="date"
+                       x-model="form.date_dispo_debut" :aria-invalid="!!erreurs.date_dispo_debut">
+                <p class="erreur" x-show="erreurs.date_dispo_debut" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.date_dispo_debut"></span></p>
+              </div>
+              <div class="field">
+                <label class="label" for="date_dispo_fin">Jusqu’au <span class="req" aria-hidden="true">*</span></label>
+                <input class="input" id="date_dispo_fin" name="date_dispo_fin" type="date"
+                       x-model="form.date_dispo_fin" :aria-invalid="!!erreurs.date_dispo_fin">
+                <p class="erreur" x-show="erreurs.date_dispo_fin" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.date_dispo_fin"></span></p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="duree_souhaitee">Durée souhaitée <span class="req" aria-hidden="true">*</span></label>
+                <div class="row" style="gap:8px">
+                  <input class="input" id="duree_souhaitee" name="duree_souhaitee" type="number" min="2" max="5"
+                         x-model="form.duree_souhaitee" style="max-width:96px" :aria-invalid="!!erreurs.duree_souhaitee">
+                  <span class="small text-muted">mois (2 à 5)</span>
+                </div>
+                <p class="erreur" x-show="erreurs.duree_souhaitee" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.duree_souhaitee"></span></p>
+              </div>
+              <div class="field">
+                <label class="label" for="modalite">Modalité <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] etudiant.modalite ENUM -->
+                <select class="select" id="modalite" name="modalite" x-model="form.modalite" :aria-invalid="!!erreurs.modalite">
+                  <option value="">Choisir…</option>
+                  <template x-for="m in modalites" :key="m.value">
+                    <option :value="m.value" x-text="m.label"></option>
+                  </template>
+                </select>
+                <p class="erreur" x-show="erreurs.modalite" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.modalite"></span></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="zones">Zones souhaitées <span class="req" aria-hidden="true">*</span></label>
+              <!-- [BDD] etudiant.zones VARCHAR(255) -->
+              <input class="input" id="zones" name="zones" x-model="form.zones" placeholder="Dakar, Plateau, Sacré-Cœur">
+            </div>
+
+            <div class="field">
+              <label class="label" for="presentation">Présentation</label>
+              <!-- [BDD] etudiant.presentation TEXT -->
+              <textarea class="textarea" id="presentation" name="presentation" rows="3" x-model="form.presentation"
+                        placeholder="Vos centres d’intérêt, vos projets, ce que vous cherchez…"></textarea>
+              <p class="help">Ce texte apparaît sur votre dossier. Vous pourrez le modifier plus tard.</p>
+            </div>
+
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" name="consentement_partage" x-model="form.consentement_partage"
+                       :aria-invalid="!!erreurs.consentement_partage">
+                <span>J’accepte que mon dossier (profil, documents, candidatures) soit partagé avec mon professeur référent et les entreprises auxquelles je candidate. <span class="req" aria-hidden="true">*</span></span>
+              </label>
+              <p class="erreur" x-show="erreurs.consentement_partage" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.consentement_partage"></span></p>
+            </div>
+
+            <div class="notice-erreur" x-show="global" x-cloak role="alert">
+              <i data-lucide="alert-triangle" aria-hidden="true"></i><span x-text="global"></span>
+            </div>
+
+            <div class="row" style="gap:10px">
+              <button type="button" class="btn btn-secondary" @click="etape = 1">Retour</button>
+              <button type="submit" class="btn btn-primary" style="flex:1" :class="chargement && 'is-loading'" :disabled="chargement">
+                <span x-text="chargement ? 'Création…' : 'Créer mon compte'"></span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <p class="auth-foot" style="margin-top:18px">
+          Déjà inscrit ? <a href="connexion.html">Se connecter</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Inscription étudiant (2 étapes)
+     [SIDATY] Un seul endpoint : POST /api/auth/inscription.
+     Corps = colonnes utilisateur + colonnes etudiant (mêmes noms).
+     Attendu : { ok, data: { utilisateur }, message }
+     =================================================================== */
+  function pageInscription() {
+    return {
+      etape: 1,
+      chargement: false,
+      reussi: false,
+      message: '',
+      global: '',
+      erreurs: {},
+      form: {
+        prenom: '', nom: '', email: '', telephone: '', mot_de_passe: '', confirmation: '',
+        id_universite: '', id_programme: '', annee_etudes: '', matricule: '', classe: '',
+        presentation: '', date_dispo_debut: '', date_dispo_fin: '',
+        duree_souhaitee: '', zones: '', modalite: '', consentement_partage: false
+      },
+
+      get universites() { return SM.db.universite.slice(); },
+      get modalites() { return SM.options('modalite'); },
+
+      get programmesFiltres() {
+        var id = Number(this.form.id_universite);
+        return SM.db.programme.filter(function (p) { return Number(p.id_universite) === id; });
+      },
+
+      get anneesDisponibles() {
+        var p = SM.ui.programme(this.form.id_programme);
+        if (!p) return [];
+        var map = SM.ui.ANNEE_PAR_NIVEAU;
+        return (p.niveaux_autorises || []).map(function (n) {
+          return { valeur: map[n], label: SM.label('niveau', n) + ' — ' + map[n] + (map[n] > 1 ? 'e' : 're') + ' année' };
+        });
+      },
+
+      changerUniversite() {
+        this.form.id_programme = '';
+        this.form.annee_etudes = '';
+      },
+
+      changerProgramme() {
+        this.form.annee_etudes = '';
+      },
+
+      validerEtape1() {
+        this.erreurs = {};
+        this.erreurs.prenom = SM.valid.requis(this.form.prenom, 'Le prénom');
+        this.erreurs.nom = SM.valid.requis(this.form.nom, 'Le nom');
+        this.erreurs.email = SM.valid.email(this.form.email);
+        this.erreurs.telephone = SM.valid.telephone(this.form.telephone);
+        this.erreurs.mot_de_passe = SM.valid.motDePasse(this.form.mot_de_passe);
+        this.erreurs.confirmation = SM.valid.confirmation(this.form.mot_de_passe, this.form.confirmation);
+        return SM.valid.estValide(this.erreurs);
+      },
+
+      validerEtape2() {
+        this.erreurs = {};
+        this.erreurs.id_universite = SM.valid.requis(this.form.id_universite, 'L’université');
+        this.erreurs.id_programme = SM.valid.requis(this.form.id_programme, 'Le programme');
+        this.erreurs.annee_etudes = SM.valid.requis(this.form.annee_etudes, 'L’année d’études');
+        this.erreurs.matricule = SM.valid.requis(this.form.matricule, 'Le numéro étudiant');
+        this.erreurs.date_dispo_debut = SM.valid.date(this.form.date_dispo_debut, 'La date de disponibilité');
+        this.erreurs.date_dispo_fin = SM.valid.date(this.form.date_dispo_fin, 'La date de fin de disponibilité');
+        if (!this.erreurs.date_dispo_fin) {
+          this.erreurs.date_dispo_fin = SM.valid.dateApres(this.form.date_dispo_fin, this.form.date_dispo_debut, 'La date de fin', 'la date de début');
+        }
+        this.erreurs.duree_souhaitee = SM.valid.nombreEntre(this.form.duree_souhaitee, 2, 5, 'La durée souhaitée');
+        this.erreurs.zones = SM.valid.requis(this.form.zones, 'Les zones souhaitées');
+        this.erreurs.modalite = SM.valid.requis(this.form.modalite, 'La modalité');
+        this.erreurs.consentement_partage = this.form.consentement_partage ? null : 'Le consentement de partage est obligatoire pour s’inscrire.';
+        return SM.valid.estValide(this.erreurs);
+      },
+
+      suivant() {
+        this.global = '';
+        if (!this.validerEtape1()) return;
+        this.etape = 2;
+      },
+
+      async envoyer() {
+        this.global = '';
+        if (!this.validerEtape2()) return;
+
+        this.chargement = true;
+        /* [SIDATY] POST /api/auth/inscription */
+        var res = await SM.api.sInscrire({
+          prenom: this.form.prenom, nom: this.form.nom, email: this.form.email,
+          telephone: this.form.telephone, mot_de_passe: this.form.mot_de_passe,
+          id_universite: Number(this.form.id_universite),
+          id_programme: Number(this.form.id_programme),
+          annee_etudes: Number(this.form.annee_etudes),
+          matricule: this.form.matricule, classe: this.form.classe,
+          presentation: this.form.presentation,
+          date_dispo_debut: this.form.date_dispo_debut,
+          date_dispo_fin: this.form.date_dispo_fin,
+          duree_souhaitee: Number(this.form.duree_souhaitee),
+          zones: this.form.zones, modalite: this.form.modalite,
+          consentement_partage: this.form.consentement_partage ? 1 : 0
+        });
+        this.chargement = false;
+
+        if (!res.ok) { this.global = res.message; return; }
+        this.message = res.message;
+        this.reussi = true;
+        SM.session.definir(res.data.utilisateur.id_user);
+      },
+
+      entrer() {
+        window.location.href = '../etudiant/tableau-de-bord.html';
+      }
+    };
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

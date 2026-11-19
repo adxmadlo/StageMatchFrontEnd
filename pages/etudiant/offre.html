@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Détail de l’offre — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageOffre()" x-init="init()">
+
+      <nav aria-label="Fil d’Ariane" class="small" style="margin-bottom:14px">
+        <a href="offres.html">Offres et matching</a>
+        <span class="text-muted" aria-hidden="true"> / </span>
+        <span class="text-muted" x-text="offre ? offre.reference : 'Offre'"></span>
+      </nav>
+
+      <template x-if="chargement">
+        <div class="stack">
+          <div class="skeleton" style="height:30px;width:50%"></div>
+          <div class="card skeleton" style="height:260px"></div>
+        </div>
+      </template>
+
+      <template x-if="!chargement && !offre">
+        <div class="card empty">
+          <div class="empty-icon"><i data-lucide="file-question" aria-hidden="true"></i></div>
+          <p class="empty-title">Offre introuvable</p>
+          <p class="small">Le lien est peut-être incomplet. Retournez à la liste des offres.</p>
+          <a class="btn btn-primary btn-sm" style="margin-top:14px" href="offres.html">Voir les offres</a>
+        </div>
+      </template>
+
+      <template x-if="offre">
+      <div x-show="!chargement" x-cloak>
+        <!-- En-tête de l'offre -->
+        <div class="page-header">
+          <div style="min-width:0">
+            <div class="row wrap" style="gap:8px;margin-bottom:9px">
+              <span class="badge badge-neutral" x-text="entreprise ? entreprise.nom : ''"></span>
+              <span class="badge badge-accent" x-text="offre.reference"></span>
+              <span class="badge" :class="expiree ? 'badge-error' : 'badge-success'"
+                    x-text="expiree ? 'Candidatures closes' : 'Publiée'"></span>
+            </div>
+            <h1 class="page-title" x-text="offre.intitule"></h1>
+            <p class="page-subtitle">
+              <span x-text="SM.label('modalite', offre.modalite)"></span> ·
+              <span x-text="SM.label('niveau', offre.niveau)"></span> ·
+              <span x-text="offre.duree_mois + ' mois'"></span> ·
+              <span x-text="offre.nombre_places + ' place' + (offre.nombre_places > 1 ? 's' : '')"></span>
+            </p>
+          </div>
+          <div class="row wrap">
+            <a class="btn btn-secondary" href="offres.html">Retour</a>
+            <template x-if="dejaPostule">
+              <a class="btn btn-secondary" href="candidatures.html"><i data-lucide="check" aria-hidden="true"></i> Candidature envoyée</a>
+            </template>
+            <template x-if="!dejaPostule">
+              <a class="btn btn-primary btn-lg" :class="expiree && 'btn-secondary'"
+                 :aria-disabled="expiree" :href="expiree ? '#' : 'candidature.html?id_offre=' + offre.id_offre"
+                 @click="expiree && $event.preventDefault()">
+                <i data-lucide="send" aria-hidden="true"></i>
+                <span x-text="expiree ? 'Candidatures closes' : 'Postuler à cette offre'"></span>
+              </a>
+            </template>
+          </div>
+        </div>
+
+        <div class="cols-2-1">
+          <div class="stack">
+
+            <!-- Missions -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Missions</h2></div>
+              <div class="card-body">
+                <!-- [BDD] offre.missions TEXT (sauts de ligne conservés) -->
+                <p class="text-2" style="white-space:pre-line;line-height:1.75" x-text="offre.missions"></p>
+              </div>
+            </section>
+
+            <!-- Compétences -->
+            <section class="card">
+              <div class="card-head">
+                <h2 class="section-title">Compétences attendues</h2>
+                <span class="tiny text-muted" x-text="competencesOk + ' sur ' + competences.length + ' dans votre profil'"></span>
+              </div>
+              <div class="card-body">
+                <div class="row wrap" style="gap:8px">
+                  <template x-for="c in competences" :key="c.id_competence">
+                    <span class="chip" :class="aCompetence(c.id_competence) ? 'chip-ok' : 'chip-miss'">
+                      <i :data-lucide="aCompetence(c.id_competence) ? 'check' : 'plus'" aria-hidden="true"></i>
+                      <span x-text="c.libelle"></span>
+                    </span>
+                  </template>
+                </div>
+                <p class="help" style="margin-top:10px">
+                  Les compétences en pointillés ne figurent pas encore dans votre profil.
+                  <a href="profil.html">Les ajouter</a> améliore votre score sur cette offre.
+                </p>
+              </div>
+            </section>
+
+            <!-- Informations pratiques -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Informations pratiques</h2></div>
+              <div class="card-body">
+                <div class="cols-2" style="gap:14px">
+                  <div class="tile">
+                    <div class="tile-label">Lieu du stage</div>
+                    <div class="tile-value" x-text="site ? site.adresse : '—'"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Période</div>
+                    <div class="tile-value" x-text="SM.ui.fmtDate(offre.date_debut) + ' → ' + SM.ui.fmtDate(offre.date_fin)"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Date limite de candidature</div>
+                    <div class="tile-value" x-text="SM.ui.fmtDate(offre.date_limite)"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Programme visé</div>
+                    <div class="tile-value" x-text="programme ? programme.nom : '—'"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Entreprise -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">L’entreprise</h2></div>
+              <div class="card-body">
+                <div class="row" style="gap:14px;align-items:flex-start">
+                  <div class="kpi-icon" style="width:46px;height:46px"><i data-lucide="building-2" aria-hidden="true"></i></div>
+                  <div>
+                    <div class="strong" x-text="entreprise ? entreprise.nom : ''"></div>
+                    <p class="small text-muted" style="margin-top:2px">
+                      <span x-text="autreOffres + ' autre' + (autreOffres > 1 ? 's' : '') + ' offre' + (autreOffres > 1 ? 's' : '') + ' ouverte' + (autreOffres > 1 ? 's' : '')"></span>
+                    </p>
+                    <p class="small text-2" style="margin-top:8px">
+                      <i data-lucide="map-pin" style="width:13px;height:13px;display:inline;vertical-align:-2px" aria-hidden="true"></i>
+                      <span x-text="site ? site.adresse : ''"></span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Colonne score -->
+          <aside class="stack" style="position:sticky;top:calc(var(--header-h) + 16px)">
+            <section class="card">
+              <div class="card-body" style="text-align:center">
+                <div x-html="SM.ui.anneau(score, 124)" style="margin:4px auto 0"></div>
+                <p class="strong" style="margin-top:10px">Score de correspondance</p>
+                <p class="tiny text-muted">sur 100 — indicatif</p>
+
+                <hr>
+
+                <div style="text-align:left">
+                  <div class="score-detail">
+                    <span>Compétences</span>
+                    <span class="strong" x-text="details ? details.competences.points + '/60' : '—'"></span>
+                  </div>
+                  <div class="tiny text-muted" style="margin:-2px 0 6px"
+                       x-text="details ? details.competences.ok + ' compétence(s) sur ' + details.competences.req + ' requise(s)' : ''"></div>
+                  <div class="score-detail">
+                    <span>Disponibilité</span>
+                    <span class="strong" x-text="details ? details.disponibilite.points + '/25' : '—'"></span>
+                  </div>
+                  <div class="score-detail">
+                    <span>Durée</span>
+                    <span class="strong" x-text="details ? details.duree.points + '/15' : '—'"></span>
+                  </div>
+                </div>
+
+                <div class="aide" style="margin-top:14px;text-align:left">
+                  <i data-lucide="info" aria-hidden="true"></i>
+                  <div>Le score explique une correspondance. Il ne sélectionne personne : l’entreprise et vous restez seuls décideurs.</div>
+                </div>
+
+                <template x-if="!dejaPostule">
+                  <a class="btn btn-primary btn-block" style="margin-top:14px" :class="expiree && 'btn-secondary'"
+                     :aria-disabled="expiree" :href="expiree ? '#' : 'candidature.html?id_offre=' + offre.id_offre"
+                     @click="expiree && $event.preventDefault()"
+                     x-text="expiree ? 'Candidatures closes' : 'Postuler'"></a>
+                </template>
+                <template x-if="dejaPostule">
+                  <a class="btn btn-secondary btn-block" style="margin-top:14px" href="candidatures.html">Suivre ma candidature</a>
+                </template>
+
+                <p class="tiny text-muted" style="margin-top:10px" x-show="!expiree">
+                  Clôture le <strong x-text="SM.ui.fmtDate(offre.date_limite)"></strong>
+                </p>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+      </template>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-etudiant.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Détail d'une offre
+     [SIDATY] GET /api/offre/{id} (ou une route qui renvoie aussi
+     entreprise, site, programme et compétences). Le score vient de
+     sp_calculer_score / de ta fonction de matching.
+     =================================================================== */
+  function pageOffre() {
+    return {
+      chargement: true,
+      user: null,
+      offre: null,
+      entreprise: null,
+      site: null,
+      programme: null,
+      competences: [],
+      mesCompetences: [],
+      score: 0,
+      details: null,
+      dejaPostule: false,
+      expiree: false,
+
+      async init() {
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get('id');
+        this.user = SM.session.utilisateur();
+
+        if (!id) { this.chargement = false; return; }
+
+        var resOffre = await SM.api.offre.lire(id);
+        if (!resOffre.ok || !resOffre.data) { this.chargement = false; return; }
+        this.offre = resOffre.data;
+
+        this.entreprise = SM.ui.entreprise(this.offre.id_entreprise);
+        this.site = SM.ui.site(this.offre.id_site);
+        this.programme = SM.ui.programme(this.offre.id_programme);
+        this.competences = SM.ui.competencesOffre(this.offre.id_offre);
+        this.mesCompetences = SM.ui.competencesEtudiant(this.user.id_user).map(function (c) { return c.id_competence; });
+        this.expiree = new Date(this.offre.date_limite) < new Date(new Date().toISOString().slice(0, 10));
+
+        var resScore = await SM.api.calculerScore({ id_etudiant: this.user.id_user, id_offre: this.offre.id_offre });
+        if (resScore.ok) {
+          this.score = resScore.data.score;
+          this.details = resScore.data.details;
+        }
+
+        var resCand = await SM.api.candidature.lister({ id_etudiant: this.user.id_user, id_offre: this.offre.id_offre });
+        this.dejaPostule = resCand.ok && resCand.data.length > 0;
+
+        this.chargement = false;
+      },
+
+      aCompetence: function (idCompetence) {
+        return this.mesCompetences.indexOf(Number(idCompetence)) !== -1;
+      },
+
+      get competencesOk() {
+        var moi = this;
+        return this.competences.filter(function (c) { return moi.aCompetence(c.id_competence); }).length;
+      },
+
+      get autreOffres() {
+        var moi = this;
+        return (SM.db.offre || []).filter(function (o) {
+          return Number(o.id_entreprise) === Number(moi.offre.id_entreprise) && o.etat === 'publie' && Number(o.id_offre) !== Number(moi.offre.id_offre);
+        }).length;
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'etudiant',
+    page: 'offres',
+    titre: 'Détail de l’offre',
+    sousTitre: 'Campagne janvier – juin 2027'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

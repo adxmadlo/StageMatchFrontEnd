@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offres et matching — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageOffres()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Offres et matching</h1>
+          <p class="page-subtitle">Chaque offre affiche un score de correspondance sur 100, calculé à partir de vos compétences, de vos disponibilités et de la durée souhaitée.</p>
+        </div>
+        <div class="row wrap" x-show="etudiant">
+          <span class="badge badge-accent" x-text="niveau ? SM.label('niveau', niveau) : 'Niveau non défini'"></span>
+          <span class="badge badge-neutral" x-text="etudiant ? etudiant.duree_souhaitee + ' mois souhaités' : ''"></span>
+          <a class="btn btn-secondary btn-sm" href="profil.html">Modifier mon profil</a>
+        </div>
+      </div>
+
+      <!-- Filtres -->
+      <section class="card" style="margin-bottom:18px">
+        <div class="card-body">
+          <div class="form-grid-3" style="grid-template-columns:1.4fr 1fr 1fr auto;align-items:end;gap:14px">
+            <div class="field">
+              <label class="label" for="filtre-q">Recherche</label>
+              <div style="position:relative">
+                <i data-lucide="search" aria-hidden="true"
+                   style="width:15px;height:15px;position:absolute;left:10px;top:11px;color:var(--muted)"></i>
+                <input class="input" id="filtre-q" type="search" placeholder="Intitulé, entreprise…"
+                       x-model="filtres.q" style="padding-left:32px">
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="filtre-programme">Programme</label>
+              <select class="select" id="filtre-programme" x-model="filtres.id_programme">
+                <option value="">Tous les programmes</option>
+                <template x-for="p in programmes" :key="p.id_programme">
+                  <option :value="p.id_programme" x-text="p.nom"></option>
+                </template>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="filtre-modalite">Modalité</label>
+              <select class="select" id="filtre-modalite" x-model="filtres.modalite">
+                <option value="">Toutes</option>
+                <template x-for="m in modalites" :key="m.value">
+                  <option :value="m.value" x-text="m.label"></option>
+                </template>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="filtre-tri">Trier par</label>
+              <select class="select" id="filtre-tri" x-model="tri">
+                <option value="score">Meilleur score</option>
+                <option value="limite">Date limite</option>
+                <option value="debut">Date de début</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row wrap" style="margin-top:12px;gap:8px">
+            <span class="tiny text-muted">Filtres rapides :</span>
+            <button type="button" class="chip chip-select" :aria-pressed="filtres.niveau === ''"
+                    @click="filtres.niveau = ''">Tous niveaux</button>
+            <template x-for="n in niveaux" :key="n.value">
+              <button type="button" class="chip chip-select" :aria-pressed="filtres.niveau === n.value"
+                      @click="filtres.niveau = n.value" x-text="n.value"></button>
+            </template>
+            <span class="spacer"></span>
+            <button type="button" class="link-btn small" @click="reinitialiser()">Réinitialiser les filtres</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <p class="small text-muted">
+          <strong x-text="resultats.length"></strong> offre<span x-show="resultats.length > 1">s</span> correspondent à vos critères
+        </p>
+        <p class="tiny text-muted"><i data-lucide="info" style="width:13px;height:13px;display:inline;vertical-align:-2px" aria-hidden="true"></i> Le score est indicatif, il ne sélectionne personne.</p>
+      </div>
+
+      <!-- Squelette -->
+      <template x-if="chargement">
+        <div class="stack">
+          <div class="card skeleton skeleton-card" style="height:150px"></div>
+          <div class="card skeleton skeleton-card" style="height:150px"></div>
+          <div class="card skeleton skeleton-card" style="height:150px"></div>
+        </div>
+      </template>
+
+      <!-- Liste -->
+      <div class="stack" x-show="!chargement">
+        <template x-if="resultats.length === 0">
+          <div class="card empty">
+            <div class="empty-icon"><i data-lucide="search-x" aria-hidden="true"></i></div>
+            <p class="empty-title">Aucune offre ne correspond</p>
+            <p class="small">Élargissez vos filtres ou revenez plus tard : de nouvelles offres sont publiées pendant la campagne.</p>
+            <button type="button" class="btn btn-secondary btn-sm" style="margin-top:14px" @click="reinitialiser()">Réinitialiser</button>
+          </div>
+        </template>
+
+        <template x-for="o in resultats" :key="o.id_offre">
+          <article class="card offre-card">
+            <div style="min-width:0">
+              <div class="row wrap" style="gap:8px;margin-bottom:8px">
+                <span class="badge badge-neutral" x-text="SM.ui.entreprise(o.id_entreprise).nom"></span>
+                <span class="badge" :class="estExpiree(o) ? 'badge-error' : 'badge-warning'"
+                      x-text="estExpiree(o) ? 'Candidatures closes' : 'Clôture le ' + SM.ui.fmtDateCourt(o.date_limite)"></span>
+                <span class="badge badge-accent" x-text="o.reference"></span>
+                <span class="badge badge-info" x-text="SM.label('niveau', o.niveau)"></span>
+              </div>
+
+              <h2 style="font-size:16px;line-height:1.3">
+                <a :href="'offre.html?id=' + o.id_offre" x-text="o.intitule"></a>
+              </h2>
+
+              <p class="small text-muted" style="margin-top:5px">
+                <i data-lucide="map-pin" style="width:13px;height:13px;display:inline;vertical-align:-2px" aria-hidden="true"></i>
+                <span x-text="SM.ui.site(o.id_site) ? SM.ui.site(o.id_site).adresse : ''"></span>
+              </p>
+
+              <div class="row wrap" style="gap:14px;margin-top:9px">
+                <span class="small"><i data-lucide="calendar" style="width:13px;height:13px;display:inline;vertical-align:-2px" aria-hidden="true"></i>
+                  <span x-text="SM.ui.fmtDate(o.date_debut) + ' → ' + SM.ui.fmtDate(o.date_fin)"></span></span>
+                <span class="small"><i data-lucide="clock" style="width:13px;height:13px;display:inline;vertical-align:-2px" aria-hidden="true"></i>
+                  <span x-text="o.duree_mois + ' mois'"></span></span>
+                <span class="small"><i data-lucide="users" style="width:13px;height:13px;display:inline;vertical-align:-2px" aria-hidden="true"></i>
+                  <span x-text="o.nombre_places + ' place' + (o.nombre_places > 1 ? 's' : '')"></span></span>
+              </div>
+
+              <div class="row wrap" style="gap:6px;margin-top:11px">
+                <template x-for="c in SM.ui.competencesOffre(o.id_offre)" :key="c.id_competence">
+                  <span class="chip" :class="aCompetence(c.id_competence) ? 'chip-ok' : 'chip-miss'">
+                    <i :data-lucide="aCompetence(c.id_competence) ? 'check' : 'minus'" aria-hidden="true"></i>
+                    <span x-text="c.libelle"></span>
+                  </span>
+                </template>
+              </div>
+            </div>
+
+            <div style="text-align:center;min-width:106px">
+              <div x-html="SM.ui.anneau(o.score, 68)"></div>
+              <p class="tiny text-muted" style="margin-top:4px">correspondance</p>
+
+              <template x-if="dejaPostule(o.id_offre)">
+                <a class="btn btn-secondary btn-sm" style="margin-top:10px" :href="'candidatures.html'" title="Vous avez déjà candidaté">Déjà postulé</a>
+              </template>
+              <template x-if="!dejaPostule(o.id_offre)">
+                <a class="btn btn-primary btn-sm" style="margin-top:10px"
+                   :class="estExpiree(o) && 'btn-secondary'"
+                   :aria-disabled="estExpiree(o)"
+                   :href="estExpiree(o) ? '#' : 'candidature.html?id_offre=' + o.id_offre"
+                   @click="estExpiree(o) && $event.preventDefault()"
+                   x-text="estExpiree(o) ? 'Clôturée' : 'Postuler'"></a>
+              </template>
+              <a class="tiny" style="display:block;margin-top:8px" :href="'offre.html?id=' + o.id_offre">Voir le détail</a>
+            </div>
+          </article>
+        </template>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-etudiant.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Liste des offres + score de matching
+     [SIDATY] GET /api/offre?etat=publie (ou la vue v_offres_ouvertes)
+     puis un score par offre. Si tu as déjà un endpoint qui renvoie
+     { offre, score, explication_score }, c'est encore mieux : gagne un
+     aller-retour réseau et remplace le Promise.all plus bas.
+     =================================================================== */
+  function pageOffres() {
+    return {
+      chargement: true,
+      etudiant: null,
+      niveau: null,
+      offres: [],
+      mesCandidatures: [],
+      mesCompetences: [],
+      filtres: { q: '', id_programme: '', modalite: '', niveau: '' },
+      tri: 'score',
+
+      async init() {
+        var u = SM.session.utilisateur();
+        this.etudiant = SM.ui.etudiant(u.id_user);
+        this.niveau = SM.ui.niveauEtudiant(u.id_user);
+        this.mesCompetences = SM.ui.competencesEtudiant(u.id_user).map(function (c) { return c.id_competence; });
+
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('q')) this.filtres.q = params.get('q');
+
+        var res = await Promise.all([
+          SM.api.offre.lister({ etat: 'publie' }),
+          SM.api.candidature.lister({ id_etudiant: u.id_user })
+        ]);
+        this.mesCandidatures = res[1].data || [];
+
+        var id = u.id_user;
+        this.offres = await Promise.all((res[0].data || []).map(async function (o) {
+          var r = await SM.api.calculerScore({ id_etudiant: id, id_offre: o.id_offre });
+          return Object.assign({}, o, { score: r.ok ? r.data.score : 0, details: r.ok ? r.data.details : null });
+        }));
+
+        this.chargement = false;
+      },
+
+      get programmes() { return SM.db.programme.slice(); },
+      get modalites() { return SM.options('modalite'); },
+      get niveaux() { return SM.options('niveau'); },
+
+      get resultats() {
+        var f = this.filtres;
+        var q = String(f.q || '').toLowerCase().trim();
+        var liste = this.offres.filter(function (o) {
+          if (q) {
+            var ent = SM.ui.entreprise(o.id_entreprise);
+            var texte = (o.intitule + ' ' + o.reference + ' ' + (ent ? ent.nom : '')).toLowerCase();
+            if (texte.indexOf(q) === -1) return false;
+          }
+          if (f.id_programme && Number(o.id_programme) !== Number(f.id_programme)) return false;
+          if (f.modalite && o.modalite !== f.modalite) return false;
+          if (f.niveau && o.niveau !== f.niveau) return false;
+          return true;
+        });
+
+        if (this.tri === 'score') liste.sort(function (a, b) { return b.score - a.score; });
+        if (this.tri === 'limite') liste.sort(function (a, b) { return new Date(a.date_limite) - new Date(b.date_limite); });
+        if (this.tri === 'debut') liste.sort(function (a, b) { return new Date(a.date_debut) - new Date(b.date_debut); });
+        return liste;
+      },
+
+      aCompetence: function (idCompetence) {
+        return this.mesCompetences.indexOf(Number(idCompetence)) !== -1;
+      },
+
+      dejaPostule: function (idOffre) {
+        return this.mesCandidatures.some(function (c) { return Number(c.id_offre) === Number(idOffre); });
+      },
+
+      estExpiree: function (o) {
+        return new Date(o.date_limite) < new Date(new Date().toISOString().slice(0, 10));
+      },
+
+      reinitialiser: function () {
+        this.filtres = { q: '', id_programme: '', modalite: '', niveau: '' };
+        this.tri = 'score';
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'etudiant',
+    page: 'offres',
+    titre: 'Offres et matching',
+    sousTitre: 'Campagne janvier – juin 2027'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

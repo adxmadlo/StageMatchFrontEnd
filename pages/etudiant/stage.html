@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon stage — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageStage()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Mon stage</h1>
+          <p class="page-subtitle">Une proposition acceptée par l’entreprise devient un choix à confirmer. Un seul stage confirmé par campagne.</p>
+        </div>
+        <a class="btn btn-secondary" href="candidatures.html">Voir mes candidatures</a>
+      </div>
+
+      <template x-if="chargement">
+        <div class="stack">
+          <div class="card skeleton" style="height:180px"></div>
+          <div class="card skeleton" style="height:120px"></div>
+        </div>
+      </template>
+
+      <!-- Aucune proposition -->
+      <template x-if="!chargement && !proposition">
+        <div class="card empty">
+          <div class="empty-icon"><i data-lucide="building-2" aria-hidden="true"></i></div>
+          <p class="empty-title">Aucune proposition pour l’instant</p>
+          <p class="small" style="max-width:46ch;margin:0 auto">Dès qu’une entreprise accepte votre candidature, la proposition apparaît ici pour que vous la confirmiez ou la décliniez.</p>
+          <a class="btn btn-primary btn-sm" style="margin-top:14px" href="offres.html">Voir les offres</a>
+        </div>
+      </template>
+
+      <template x-if="proposition">
+      <div class="stack" x-show="!chargement" x-cloak>
+
+        <!-- Bandeau selon statut -->
+        <div class="card" x-show="statut === 'en_attente'">
+          <div class="card-body">
+            <div class="row wrap" style="gap:14px;align-items:flex-start">
+              <div class="kpi-icon" style="background:var(--success-soft);color:var(--success)">
+                <i data-lucide="party-popper" aria-hidden="true"></i>
+              </div>
+              <div style="flex:1;min-width:0">
+                <span class="badge badge-success" style="margin-bottom:6px">Proposition reçue</span>
+                <h2 style="font-size:18px" x-text="offre ? offre.intitule : ''"></h2>
+                <p class="small text-muted" x-text="(entreprise ? entreprise.nom : '') + ' · ' + (site ? site.adresse : '')"></p>
+                <p class="small" style="margin-top:8px">
+                  DU <strong x-text="offre ? SM.ui.fmtDate(offre.date_debut) : ''"></strong>
+                  AU <strong x-text="offre ? SM.ui.fmtDate(offre.date_fin) : ''"></strong>
+                  (<span x-text="offre ? offre.duree_mois + ' mois' : ''"></span>)
+                </p>
+              </div>
+              <div class="row wrap" style="gap:8px">
+                <button type="button" class="btn btn-danger" @click="decliner()" :class="traitement && 'is-loading'" :disabled="traitement">
+                  Décliner
+                </button>
+                <button type="button" class="btn btn-success" @click="confirmer()" :class="traitement && 'is-loading'" :disabled="traitement">
+                  <i data-lucide="check" aria-hidden="true"></i> Confirmer ce stage
+                </button>
+              </div>
+            </div>
+
+            <div class="alerte" style="margin-top:16px">
+              <i data-lucide="info" aria-hidden="true"></i>
+              <div>En confirmant, les autres propositions encore en attente pour cette campagne seront automatiquement déclinées. Votre convention sera ensuite préparée par l’administration.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" x-show="statut === 'confirme'">
+          <div class="card-body row wrap" style="gap:14px">
+            <div class="kpi-icon" style="background:var(--success-soft);color:var(--success)">
+              <i data-lucide="check-circle-2" aria-hidden="true"></i>
+            </div>
+            <div style="flex:1;min-width:0">
+              <h2 style="font-size:17px">Stage confirmé</h2>
+              <p class="small text-muted">
+                Votre choix a été enregistré le <span x-text="SM.ui.fmtDate(proposition.date_decision)"></span>.
+                La convention est suivie par l’administration.
+              </p>
+            </div>
+            <span class="badge badge-success">Décision prise</span>
+          </div>
+        </div>
+
+        <div class="card" x-show="statut === 'decline'">
+          <div class="card-body row wrap" style="gap:14px">
+            <div class="kpi-icon" style="background:var(--error-soft);color:var(--error)">
+              <i data-lucide="x-circle" aria-hidden="true"></i>
+            </div>
+            <div style="flex:1;min-width:0">
+              <h2 style="font-size:17px">Proposition déclinée</h2>
+              <p class="small text-muted">
+                Vous avez décliné cette proposition le <span x-text="SM.ui.fmtDate(proposition.date_decision)"></span>.
+                Vous pouvez continuer à candidater sur d’autres offres.
+              </p>
+            </div>
+            <a class="btn btn-secondary btn-sm" href="offres.html">Voir les offres</a>
+          </div>
+        </div>
+
+        <!-- Détail du stage -->
+        <div class="cols-2-1" x-show="statut !== 'decline'">
+          <div class="stack">
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Convention de stage</h2></div>
+              <div class="card-body">
+                <!--
+                  [BDD] convention.statut : non_preparee -> a_preparer -> signee
+                  Créée automatiquement par sp_confirmer_choix en 'a_preparer'.
+                -->
+                <div class="steps" style="margin-bottom:18px">
+                  <div class="step" :class="etapeConvention >= 0 ? (etapeConvention === 0 ? 'courant' : 'fait') : ''">
+                    <span class="step-dot">1</span>
+                    <span class="step-label">Non préparée</span>
+                  </div>
+                  <div class="step-line"></div>
+                  <div class="step" :class="etapeConvention >= 1 ? (etapeConvention === 1 ? 'courant' : 'fait') : ''">
+                    <span class="step-dot">2</span>
+                    <span class="step-label">À préparer</span>
+                  </div>
+                  <div class="step-line"></div>
+                  <div class="step" :class="etapeConvention >= 2 ? 'fait' : ''">
+                    <span class="step-dot">3</span>
+                    <span class="step-label">Signée</span>
+                  </div>
+                </div>
+
+                <div class="row wrap" style="gap:10px;margin-bottom:12px">
+                  <span x-html="SM.ui.badge('statut_convention', convention ? convention.statut : 'non_preparee')"></span>
+                  <span class="tiny text-muted" x-show="convention && convention.date_signature"
+                        x-text="convention && convention.date_signature ? 'Signée le ' + SM.ui.fmtDate(convention.date_signature) : ''"></span>
+                </div>
+
+                <div class="cols-2" style="gap:12px">
+                  <div class="tile">
+                    <div class="tile-label">Début du stage</div>
+                    <div class="tile-value" x-text="convention && convention.date_debut_stage ? SM.ui.fmtDate(convention.date_debut_stage) : (offre ? SM.ui.fmtDate(offre.date_debut) : '—')"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Fin du stage</div>
+                    <div class="tile-value" x-text="convention && convention.date_fin_stage ? SM.ui.fmtDate(convention.date_fin_stage) : (offre ? SM.ui.fmtDate(offre.date_fin) : '—')"></div>
+                  </div>
+                </div>
+
+                <div class="aide" style="margin-top:14px">
+                  <i data-lucide="file-text" aria-hidden="true"></i>
+                  <div x-show="!convention || convention.statut === 'non_preparee'">La convention n’est pas encore préparée. L’administration la crée après votre confirmation.</div>
+                  <div x-show="convention && convention.statut === 'a_preparer'">La convention est en cours de préparation par l’administration. Vous serez notifié dès qu’elle sera prête à signer.</div>
+                  <div x-show="convention && convention.statut === 'signee'">La convention est signée. Vous pouvez commencer votre stage aux dates indiquées.</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Détail du stage</h2></div>
+              <div class="card-body">
+                <div class="cols-2" style="gap:12px">
+                  <div class="tile">
+                    <div class="tile-label">Entreprise</div>
+                    <div class="tile-value" x-text="entreprise ? entreprise.nom : '—'"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Site</div>
+                    <div class="tile-value" x-text="site ? site.adresse : '—'"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Modalité</div>
+                    <div class="tile-value" x-text="offre ? SM.label('modalite', offre.modalite) : '—'"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Durée</div>
+                    <div class="tile-value" x-text="offre ? offre.duree_mois + ' mois' : '—'"></div>
+                  </div>
+                </div>
+                <p class="small text-muted" style="margin-top:12px" x-show="contact">
+                  Contact entreprise : <strong x-text="contact ? contact.prenom + ' ' + contact.nom : ''"></strong>
+                  · <a :href="'mailto:' + (contact ? contact.email : '')" x-text="contact ? contact.email : ''"></a>
+                </p>
+              </div>
+            </section>
+          </div>
+
+          <aside class="stack">
+            <section class="card">
+              <div class="card-body">
+                <h3 class="section-title" style="margin-bottom:10px">Rappel des règles</h3>
+                <ul class="small text-2" style="padding-left:16px;margin:0;line-height:1.8">
+                  <li>Un seul stage confirmé par étudiant et par campagne.</li>
+                  <li>La confirmation décline automatiquement les autres propositions en attente.</li>
+                  <li>La convention est créée après confirmation, puis préparée par l’administration.</li>
+                  <li>Un stage dure de 2 à 5 mois et se déroule à Dakar.</li>
+                </ul>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-body">
+                <h3 class="section-title" style="margin-bottom:8px">Besoin d’aide ?</h3>
+                <p class="small text-muted">Si vous ne pouvez plus confirmer ou décliner, contactez l’administration de StageMatch.</p>
+                <a class="btn btn-secondary btn-sm btn-block" style="margin-top:10px" href="mailto:admin@stagematch.sn">Contacter l’administration</a>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+      </template>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-etudiant.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Mon stage : confirmation / refus du choix + convention
+     [SIDATY] POST /api/choix/{id}/confirmer  -> sp_confirmer_choix
+              POST /api/choix/{id}/decliner   -> sp_decliner_choix
+     La procédure gère la transaction, la convention et les autres choix.
+     =================================================================== */
+  function pageStage() {
+    return {
+      chargement: true,
+      proposition: null,
+      candidature: null,
+      offre: null,
+      entreprise: null,
+      site: null,
+      convention: null,
+      contact: null,
+      traitement: false,
+
+      async init() {
+        var u = SM.session.utilisateur();
+        var res = await SM.api.choix_stage.lister({ id_etudiant: u.id_user });
+        /* Une proposition confirmée passe en premier, puis celles encore en
+           attente : un étudiant peut avoir plusieurs propositions et doit
+           toujours voir celle qu'il peut encore traiter. */
+        var rang = { confirme: 0, en_attente: 1 };
+        var choix = (res.data || []).sort(function (a, b) {
+          var ra = rang[a.statut] === undefined ? 2 : rang[a.statut];
+          var rb = rang[b.statut] === undefined ? 2 : rang[b.statut];
+          return ra - rb;
+        })[0];
+
+        if (!choix) { this.chargement = false; return; }
+        this.proposition = choix;
+        this.candidature = SM.ui.candidature(choix.id_candidature);
+        this.offre = this.candidature ? SM.ui.offre(this.candidature.id_offre) : null;
+        this.entreprise = this.offre ? SM.ui.entreprise(this.offre.id_entreprise) : null;
+        this.site = this.offre ? SM.ui.site(this.offre.id_site) : null;
+
+        var resConv = await SM.api.convention.lister({ id_choix: choix.id_choix });
+        this.convention = (resConv.data || [])[0] || null;
+
+        if (this.entreprise) {
+          this.contact = (SM.db.utilisateur || []).find(function (x) {
+            return Number(x.id_entreprise) === Number(this.entreprise.id_entreprise) && x.role === 'entreprise';
+          }.bind(this));
+        }
+
+        this.chargement = false;
+      },
+
+      get statut() { return this.proposition ? this.proposition.statut : null; },
+
+      get etapeConvention() {
+        if (!this.convention) return 0;
+        return { non_preparee: 0, a_preparer: 1, signee: 2 }[this.convention.statut] || 0;
+      },
+
+      async confirmer() {
+        var ok = await SM.ui.confirmer({
+          titre: 'Confirmer ce stage ?',
+          message: '<p>Vous confirmez le stage <strong>' + (this.offre ? this.offre.intitule : '') + '</strong> chez <strong>'
+            + (this.entreprise ? this.entreprise.nom : '') + '</strong>.</p>'
+            + '<p style="margin-top:8px">Les autres propositions en attente pour cette campagne seront automatiquement déclinées. C’est définitif.</p>',
+          confirmer: 'Oui, confirmer',
+          annuler: 'Pas encore'
+        });
+        if (!ok) return;
+
+        this.traitement = true;
+        /* [SIDATY] POST /api/choix/{id}/confirmer */
+        var res = await SM.api.confirmerChoix(this.proposition.id_choix);
+        this.traitement = false;
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        SM.ui.toast(res.message, 'success');
+        await this.init();
+      },
+
+      async decliner() {
+        var ok = await SM.ui.confirmer({
+          titre: 'Décliner cette proposition ?',
+          message: '<p>La proposition chez <strong>' + (this.entreprise ? this.entreprise.nom : '') + '</strong> sera définitivement déclinée.</p>'
+            + '<p style="margin-top:8px">Vous pourrez toujours candidater à d’autres offres.</p>',
+          confirmer: 'Décliner',
+          annuler: 'Annuler',
+          danger: true
+        });
+        if (!ok) return;
+
+        this.traitement = true;
+        var res = await SM.api.declinerChoix(this.proposition.id_choix);
+        this.traitement = false;
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        SM.ui.toast(res.message, 'success');
+        await this.init();
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'etudiant',
+    page: 'stage',
+    titre: 'Mon stage',
+    sousTitre: 'Choix et convention'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

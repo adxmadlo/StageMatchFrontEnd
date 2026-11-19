@@ -1,0 +1,524 @@
+**Application / Projet StageMatch**
+
+**Spécifications Fonctionnelles (détaillées)**
+
+_Type de document :_
+
+☐ projet
+
+☒ à valider
+
+☐ validé
+
+Référence : SF_StageMatch_v1.0.docx
+
+**Objectif du document**
+
+Ce document a pour objectif de décrire la solution StageMatch qui va être implémentée. Il est écrit dans un langage compréhensible par l'utilisateur : il décrit ce que fait la plateforme, pas comment elle le fait.
+
+Ce document est la propriété de l'équipe projet StageMatch. Il ne peut être reproduit ou communiqué sans accord préalable de l'auteur.
+
+**Historique du document**
+
+h>
+
+| **Version** | **Date** | **Rédacteur** | **Description** |
+| --- | --- | --- | --- |
+| 1.0 | 14 novembre 2026 | Groupe StageMatch : Sidaty Diedhiou, Adama Diallo, Abdourahmane Cisse, Seynabou Cisse | Version à valider, établie à partir du modèle de spécifications fonctionnelles du cours et alignée sur la présentation « Analyse ERP de StageMatch ». |
+
+**Diffusion**
+
+h>
+
+| **Destinataires** | **Pour validation** | **Pour information** |
+| --- | --- | --- |
+| Enseignant du cours ERP avancé | X |  |
+| Membres du groupe projet (S. Diedhiou, A. Diallo, A. Cisse, S. Cisse) |  | X |
+
+**Validation**
+
+h>
+
+| **Représentants** | **Valideur** | **Date** |
+| --- | --- | --- |
+| Enseignant du cours ERP avancé | À compléter | À compléter |
+
+Sommaire
+
+**1. Description de la solution 5**
+
+1.1 Caractéristiques de la solution 5
+
+1.2 Historique de la solution 5
+
+1.3 Objectifs et périmètre 5
+
+1.4 Hypothèses et contraintes 6
+
+1.5 Acteurs du projet 6
+
+1.6 Applications connexes 6
+
+1.7 Documentation référencée 7
+
+1.8 Lexique et glossaire 7
+
+**2. Aspects métiers 8**
+
+2.1 Criticité de l'application 8
+
+2.2 Impacts 8
+
+**3. Cartographie fonctionnelle 9**
+
+**4. Généralités fonctionnelles 10**
+
+4.1 Acteurs 10
+
+4.2 Matrices acteurs / fonctionnalités 10
+
+4.3 Cas d'utilisation 11
+
+4.4 Règles métier générales 13
+
+4.5 Modèle de données 13
+
+4.6 Autorisations 14
+
+4.7 Protection des données personnelles 15
+
+4.8 Journalisation et traçabilité 15
+
+4.9 Notifications (e-mail, SMS, push) 15
+
+4.10 Impression 16
+
+4.11 Aide en ligne 16
+
+4.12 Gestion des langues 16
+
+4.13 Workflow 16
+
+4.14 Accessibilité 16
+
+4.15 Traitements planifiés 16
+
+**5. Diagrammes d'activités 17**
+
+5.1 Accès et comptes 17
+
+5.2 Parcours étudiant 18
+
+5.3 Cycle de vie d'une candidature 19
+
+5.4 Parcours professeur 20
+
+5.5 Parcours entreprise 21
+
+5.6 Parcours administrateur 22
+
+**6. Fonctionnalités détaillées 23**
+
+6.1 Authentification et comptes (F01 à F04) 23
+
+6.2 Profil étudiant (F05) 25
+
+6.3 Offres et matching (F06) 26
+
+6.4 Candidature et suivi (F07, F08) 27
+
+6.5 Confirmation du choix et suivi du stage (F09, F18) 28
+
+6.6 Suivi pédagogique et validation des dossiers (F10 à F12) 29
+
+6.7 Gestion des offres (F13) 30
+
+6.8 Traitement des candidatures (F14, F15) 31
+
+6.9 Administration : comptes et référentiels (F16, F17, F20) 32
+
+6.10 Tableaux de bord, rapports et notifications (F19, F21 à F23) 33
+
+**7. Exigences non fonctionnelles 34**
+
+7.1 Performances et volumétrie 34
+
+7.2 Disponibilité et continuité de service 34
+
+7.3 Sécurité 34
+
+7.4 Compatibilité et environnements 34
+
+7.5 Exploitation et maintenabilité 34
+
+**8. Annexes 35**
+
+8.1 Annexe 1 : traçabilité entre maquettes et fonctionnalités 35
+
+8.2 Annexe 2 : données d'exemple pour les maquettes et les jeux d'essai 35
+
+# **1. Description de la solution**
+
+## **1.1 Caractéristiques de la solution**
+
+StageMatch est une plateforme web qui aide les étudiants des universités de Dakar (UCAO, BEM Dakar, IAM, DUNIS, ISM) à trouver un stage de 2 à 5 mois dans une entreprise de Dakar, par exemple Sonatel (Orange), CBAO ou Senelec. L'étudiant renseigne son profil, consulte les offres et lit pour chacune un score de correspondance sur 100, expliqué en clair. Il candidate, suit les réponses et confirme son choix.
+
+Quatre profils utilisent la plateforme : l'étudiant, le professeur référent (qui contrôle et valide les dossiers), l'entreprise (qui publie des offres et décide) et l'administrateur (qui gère les comptes, les référentiels et le suivi des conventions). Le score aide à la lecture mais ne décide de rien : toute sélection reste une décision humaine.
+
+## **1.2 Historique de la solution**
+
+La solution est nouvelle. Elle remplace des démarches que l'enquête de terrain devra confirmer comme manuelles : candidatures dispersées, lettres écrites à la hâte, peu de prise en compte des compétences et de l'avis des professeurs. Une première version de conception existe : un dossier de cadrage en six documents (PRD, TRD, App Flow, brief UI/UX, schéma de base de données, plan d'implémentation), 24 maquettes statiques et une analyse de ces maquettes. Le présent document décrit la solution à implémenter à partir de ces éléments.
+
+## **1.3 Objectifs et périmètre**
+
+### **_Objectifs métier_**
+
+-   Réduire le temps de recherche et d'attribution des stages.
+-   Améliorer l'adéquation entre les compétences des étudiants et les besoins des entreprises.
+-   Donner au professeur référent un rôle clair de validation et de recommandation.
+-   Suivre en un seul endroit les propositions, les choix des étudiants et les conventions.
+
+### **_Indicateurs de succès_**
+
+-   Un étudiant complète son profil et voit ses offres recommandées en moins de 10 minutes.
+-   Une entreprise publie une offre et obtient une liste classée de candidats.
+-   Un professeur valide un dossier ou recommande un étudiant en moins de 2 minutes.
+-   L'administration suit tous les choix et toutes les conventions depuis un seul tableau de bord.
+
+### **_Périmètre_**
+
+h>
+
+| **Inclus** | **Exclu explicitement** |
+| --- | --- |
+| Accès et comptes ; profil étudiant ; offres et score ; candidatures ; décisions de l'entreprise ; validation par le professeur ; confirmation du choix ; suivi des conventions ; référentiels ; notifications ; thème clair et sombre. | Paiement ou rémunération des stagiaires ; messagerie instantanée ; application mobile native ; génération de lettres par intelligence artificielle ; signature électronique des conventions ; import depuis des plateformes externes ; paie et comptabilité. |
+
+### **_Découpage en lots_**
+
+h>
+
+| **Lot** | **Contenu** |
+| --- | --- |
+| Lot 1 | Accès et comptes (maquettes 01, 02), tableaux de bord et profil étudiant (03, 04), offres, détail et score (05, 06), candidatures (07, 14, 15), gestion des offres (11 à 13), comptes administrateur (16, 17). |
+| Lot 2 | Validation pédagogique (08 à 10), référentiels et suivi des stages (18, 19), confirmation du choix et conventions, lettres de motivation prédéfinies, recommandation de fin d'année. |
+| Lot 3 | Résultats académiques et recommandation dans le score, mobile et thème sombre pour tous les rôles, rapports avancés. |
+
+## **1.4 Hypothèses et contraintes**
+
+### **_Hypothèses (à confirmer par le métier)_**
+
+-   H1 : le problème décrit (gestion manuelle des stages) sera vérifié par l'enquête de terrain auprès d'un service des stages d'une des universités.
+-   H2 : la version 1 reprend le score des maquettes (compétences 60, disponibilité 25, durée 15). L'intention initiale du projet de prendre en compte les notes et la recommandation du professeur est prévue au lot 3.
+-   H3 : aucune sélection automatique n'est faite ; l'entreprise et l'étudiant décident.
+-   H4 : un étudiant ne confirme qu'un seul stage par campagne.
+-   H5 : les universités, entreprises, accords et chiffres des maquettes sont des exemples de démonstration, pas des partenariats vérifiés.
+
+### **_Contraintes_**
+
+h>
+
+| **Type** | **Contrainte** |
+| --- | --- |
+| Réglementaires | Loi sénégalaise n° 2008-12 sur la protection des données à caractère personnel ; formalités auprès de la Commission de Protection des Données Personnelles (CDP) avant la mise en service réelle. |
+| Techniques | Laravel (PHP 8.3 ou plus), MySQL 8, interface HTML, CSS et JavaScript (Blade, Tailwind CSS, Alpine.js) ; hébergement PHP standard ou serveur local de démonstration. |
+| Planning et budget | Rendu dans le cadre du cours ERP avancé ; aucun budget : outils libres uniquement. |
+| Organisationnelles | Stages de 2 à 5 mois à Dakar ; campagne janvier–juin 2027 pour la démonstration ; comptes hors étudiants créés par l'administration. |
+
+## **1.5 Acteurs du projet**
+
+h>
+
+| **Acteur** | **Rôle dans le projet** |
+| --- | --- |
+| Étudiant | Utilisateur clé : renseigne son profil, candidate, confirme son choix de stage. |
+| Professeur référent | Utilisateur clé : contrôle et valide les dossiers, donne un avis, recommande. |
+| Entreprise (recruteur) | Utilisateur clé : publie des offres, examine les candidatures, décide. |
+| Administrateur StageMatch | Direction métier de la plateforme : comptes, référentiels, suivi des conventions, rapports. |
+| Universités (direction pédagogique) | Commanditaires potentiels : vérifient le rattachement des étudiants, attribuent les référents, signent les conventions. |
+| Responsable d'exploitation et support | Équipe projet : hébergement, sauvegardes, assistance aux utilisateurs. |
+
+## **1.6 Applications connexes**
+
+h>
+
+| **Service** | **Usage et sens des échanges** | **Caractère** | **Contraintes** | **Alternatives** |
+| --- | --- | --- | --- | --- |
+| Service d'e-mail (SMTP) | Envoi d'invitations, de réinitialisations et de notifications (sortant). | Obligatoire | Quota d'envoi, délivrabilité | Fournisseur d'e-mail transactionnel |
+| Stockage de fichiers | CV et pièces académiques en PDF (5 Mo maximum). | Obligatoire | Espace disque, sauvegarde | Stockage objet compatible S3 |
+| Envoi de SMS | Alertes importantes aux étudiants. | Optionnel, hors version 1 | Coût, opérateur | Notifications dans l'application et e-mail |
+
+Le détail des échanges est décrit au paragraphe « Interconnexions » de chaque fonctionnalité.
+
+## **1.7 Documentation référencée**
+
+-   Dossier de cadrage « Projet ERP : plateforme de stages » : PRD, TRD, App Flow, brief UI/UX, schéma de base de données, plan d'implémentation.
+-   Maquettes_StageMatch.zip : 24 maquettes statiques (accès, étudiant, professeur, entreprise, administrateur, mobile, bibliothèque d'états).
+-   Analyse des maquettes (App Flow) : flux par parcours, lacunes et incohérences relevées.
+-   Fiche de proposition d'un projet ERP (cours ERP avancé).
+-   Modèle de spécifications fonctionnelles détaillées fourni par l'enseignant.
+
+## **1.8 Lexique et glossaire**
+
+h>
+
+| **Terme** | **Définition** |
+| --- | --- |
+| Campagne | Période de recherche et d'attribution des stages (janvier–juin 2027 pour la démonstration). |
+| Candidature | Dossier envoyé par un étudiant pour une offre ; statuts : En attente, Présélectionné, Accepté, Refusé. |
+| Choix confirmé | Décision de l'étudiant de retenir une proposition acceptée. |
+| Convention de stage | Document signé qui formalise le stage ; préparé par l'administration après la confirmation. |
+| Score de correspondance | Note de 0 à 100 comparant un profil à une offre, avec explication ; indicatif et non prédictif. |
+| Référent pédagogique | Professeur chargé du suivi et de la validation du dossier d'un étudiant. |
+| Référentiel | Liste de référence gérée par l'administrateur : universités, entreprises, programmes, règles. |
+| Brouillon, Publié, Clôturé | États d'une offre, distincts des statuts de candidature. |
+| Invitation | Lien de création de mot de passe envoyé aux professeurs, entreprises et administrateurs (valable 7 jours). |
+| CDP | Commission de Protection des Données Personnelles (Sénégal). |
+| SLA | Niveau de service attendu en matière de support. |
+| RGAA, WCAG | Référentiels d'accessibilité numérique. |
+
+# **2. Aspects métiers**
+
+## **2.1 Criticité de l'application**
+
+### **_2.1.1 Criticité et population des utilisateurs_**
+
+Population (jeu de démonstration) : environ 250 étudiants issus de cinq universités, 18 professeurs, 12 entreprises et 3 administrateurs. La criticité est moyenne le reste de l'année et élevée pendant la campagne de janvier à juin : les délais de candidature et de clôture des offres dépendent de la disponibilité de la plateforme.
+
+### **_2.1.2 SLA attendu en termes de support_**
+
+Proposition à valider : support en heures ouvrées (lundi au vendredi, 8 h à 18 h, heure de Dakar), prise en compte d'une demande sous 1 jour ouvré, résolution des incidents bloquants sous 2 jours ouvrés pendant la campagne.
+
+## **2.2 Impacts**
+
+Un arrêt de service empêche les étudiants de candidater et de suivre leurs réponses, les entreprises de publier ou de décider, et l'administration de suivre les conventions. Aucune autre application du système d'information n'en dépend en version 1. Solution de contournement : échanges par e-mail et suivi sur tableur, avec une ressaisie à la reprise.
+
+# **3. Cartographie fonctionnelle**
+
+La plateforme se compose de six ensembles de fonctionnalités, repérées F01 à F23 dans la suite du document.
+
+![carto.png]([IMG])
+
+Cartographie fonctionnelle de StageMatch
+
+# **4. Généralités fonctionnelles**
+
+## **4.1 Acteurs**
+
+h>
+
+| **Acteur** | **Description** |
+| --- | --- |
+| Étudiant | Étudiant d'une des cinq universités référencées, à partir de la 2e année ; crée son compte lui-même. |
+| Professeur | Référent pédagogique attribué par l'administration à des cohortes d'étudiants ; compte créé par invitation. |
+| Entreprise | Recruteur rattaché à une entreprise ; ne voit que ses offres et ses candidatures ; compte créé par invitation. |
+| Administrateur | Gère comptes, référentiels, règles de campagne et suivi des stages ; compte créé par invitation. |
+
+## **4.2 Matrices acteurs / fonctionnalités**
+
+X : l'acteur utilise la fonctionnalité. L : accès en lecture seule.
+
+h>
+
+| **Fonctionnalité** | **Étudiant** | **Professeur** | **Entreprise** | **Admin.** |
+| --- | --- | --- | --- | --- |
+| **Accès et comptes** |  |  |  |  |
+| F01 Se connecter | X | X | X | X |
+| F02 Créer un compte étudiant | X |  |  |  |
+| F03 Réinitialiser le mot de passe | X | X | X | X |
+| F04 Activer une invitation |  | X | X | X |
+| **Espace étudiant** |  |  |  |  |
+| F05 Gérer profil et documents | X | L |  | L |
+| F06 Consulter les offres et le score | X |  |  |  |
+| F07 Candidater à une offre | X |  |  |  |
+| F08 Suivre ses candidatures | X | L | L | L |
+| F09 Confirmer son choix de stage | X |  |  |  |
+| **Espace professeur** |  |  |  |  |
+| F10 Consulter les étudiants suivis |  | X |  | L |
+| F11 Contrôler et valider un dossier |  | X |  |  |
+| F12 Recommander un étudiant |  | X |  |  |
+| **Espace entreprise** |  |  |  |  |
+| F13 Gérer les offres |  |  | X | L |
+| F14 Examiner les candidatures |  |  | X |  |
+| F15 Décider et planifier un entretien |  |  | X |  |
+| **Administration** |  |  |  |  |
+| F16 Gérer utilisateurs et accès |  |  |  | X |
+| F17 Gérer les référentiels |  |  |  | X |
+| F18 Suivre stages et conventions |  | L |  | X |
+| F19 Consulter rapports et indicateurs |  |  |  | X |
+| F20 Gérer les modèles de lettres |  |  |  | X |
+| **Fonctions transverses** |  |  |  |  |
+| F21 Notifications | X | X | X | X |
+| F22 Aide, thème, recherche rapide | X | X | X | X |
+| F23 Journalisation et traçabilité |  |  |  | X |
+
+## **4.3 Cas d'utilisation**
+
+### **_4.3.1 Cas d'utilisation « Étudiant »_**
+
+| ![uc1.png]([IMG]) | **Fonctionnalités principales**
+-   F02 Créer son compte
+-   F05 Gérer son profil et ses documents
+-   F06 Consulter les offres et le score
+-   F07 Candidater
+-   F08 Suivre ses candidatures
+-   F09 Confirmer son choix de stage
+
+ |
+| --- | --- |
+
+### **_4.3.2 Cas d'utilisation « Professeur »_**
+
+| ![uc2.png]([IMG]) | **Fonctionnalités principales**
+-   F10 Consulter les étudiants suivis
+-   F11 Contrôler les pièces, valider ou demander des corrections
+-   F12 Recommander un étudiant (lot 2)
+
+ |
+| --- | --- |
+
+### **_4.3.3 Cas d'utilisation « Entreprise »_**
+
+| ![uc3.png]([IMG]) | **Fonctionnalités principales**
+-   F13 Créer, publier et clôturer une offre
+-   F14 Examiner les candidatures
+-   F15 Présélectionner, accepter, refuser, planifier un entretien
+
+ |
+| --- | --- |
+
+### **_4.3.4 Cas d'utilisation « Administrateur »_**
+
+| ![uc4.png]([IMG]) | **Fonctionnalités principales**
+-   F16 Créer et inviter des comptes
+-   F17 Gérer les référentiels
+-   F18 Suivre les stages et conventions
+-   F19 Consulter les rapports
+-   F20 Gérer les modèles de lettres (lot 2)
+
+ |
+| --- | --- |
+
+## **4.4 Règles métier générales**
+
+Ces règles valent pour l'ensemble des fonctionnalités du chapitre 6.
+
+h>
+
+| **ID** | **Description de la règle** |
+| --- | --- |
+| RG-1 | Un stage dure de 2 à 5 mois et se déroule à Dakar. |
+| RG-2 | Le rôle de l'utilisateur est porté par son compte ; il n'est jamais choisi à la connexion. |
+| RG-3 | Seuls les étudiants des universités référencées peuvent s'inscrire ; les autres comptes sont créés par l'administration. |
+| RG-4 | Le score est indicatif : il explique une correspondance mais ne sélectionne personne et ne garantit ni entretien ni recrutement. |
+| RG-5 | Trois niveaux de statut sont distincts : candidature (En attente, Présélectionné, Accepté, Refusé), choix de l'étudiant (En attente, Confirmé) et convention (Non préparée, À préparer, Signée). |
+| RG-6 | Les états d'une offre (Brouillon, Publié, Clôturé) sont distincts des statuts de candidature. |
+| RG-7 | Un étudiant candidate une seule fois à une même offre. |
+| RG-8 | La date limite de candidature précède le début du stage ; les dates sont cohérentes avec la durée. |
+| RG-9 | Clôturer une offre arrête les nouveaux dépôts sans supprimer les dossiers reçus. |
+| RG-10 | Un utilisateur ne voit que les données de son périmètre : l'étudiant ses propres données, le professeur ses étudiants attribués, l'entreprise ses offres et candidatures. |
+| RG-11 | Les modifications académiques du profil sont soumises à validation pédagogique. |
+| RG-12 | Le mot de passe compte 12 caractères minimum, avec au moins une lettre et un chiffre. |
+| RG-13 | Un fichier déposé est un PDF de 5 Mo maximum. |
+| RG-14 | Toute décision (acceptation, refus, validation) est ajoutée à l'historique du dossier. |
+
+## **4.5 Modèle de données**
+
+Principales entités métier et leurs relations. Le détail des données propres à chaque fonctionnalité figure au paragraphe « Données » du chapitre 6.
+
+![er.png]([IMG])
+
+Modèle conceptuel de données simplifié
+
+h>
+
+| **Entité** | **Données principales** |
+| --- | --- |
+| Utilisateur | e-mail, mot de passe, rôle, état (invité, actif, désactivé). |
+| Étudiant | numéro étudiant, université, programme, année, compétences, disponibilités, durée souhaitée, zones, présentation, état de revue. |
+| Professeur | université, cohortes attribuées. |
+| Entreprise | nom, sites à Dakar, accords avec les universités. |
+| Université, Programme | nom ; programmes, niveaux autorisés ; accord (état, échéance). |
+| Offre | référence, intitulé, site, modalité, programme, niveau, durée, dates, places, date limite, missions, compétences, état. |
+| Candidature | référence, étudiant, offre, date d'envoi, score, statut, lettre, historique des étapes. |
+| Entretien, Convention | date, lieu, intervenants ; statut de la convention, dates de signature, début et fin du stage. |
+| Document, Recommandation | type, fichier, statut ; note de 1 à 5, commentaire, période. |
+| Notification, Journal | événement, destinataire, lu ou non ; qui, quoi, quand, adresse IP. |
+
+## **4.6 Autorisations**
+
+L'autorisation repose sur le rôle porté par le compte (étudiant, professeur, entreprise, administrateur) et sur le périmètre de chaque utilisateur : l'étudiant accède à ses propres données ; le professeur aux étudiants que l'administration lui attribue ; l'entreprise aux offres de son entreprise et aux candidatures correspondantes. Les droits de chaque rôle sont ceux de la matrice du paragraphe 4.2. Seul l'administrateur crée les comptes professeur, entreprise et administrateur, attribue les référents, modifie les accès et les règles. La désactivation d'un compte conserve son historique.
+
+## **4.7 Protection des données personnelles**
+
+h>
+
+| **Point** | **Précision** |
+| --- | --- |
+| Données traitées | Identité, e-mail, téléphone, numéro étudiant, université et programme, CV, attestations et relevés, avis pédagogiques, notes internes de recrutement, journaux de connexion. |
+| Finalité et base légale | Gérer la recherche, l'attribution et le suivi des stages. Base : consentement explicite de l'étudiant (case à cocher d'inscription) pour le partage de son dossier avec le référent et les entreprises auxquelles il candidate. |
+| Durées de conservation | Proposition à valider : dossiers conservés 2 ans après la fin de la campagne, puis archivés ou anonymisés ; journaux conservés 12 mois. |
+| Information et consentement | Conditions d'utilisation et politique de confidentialité acceptées à l'inscription ; liens « Confidentialité » et « Conditions d'utilisation » en pied de page. |
+| Exercice des droits | Accès, rectification, opposition et suppression demandés auprès de l'administrateur, qui traite la demande. |
+| Formalités CDP | Loi n° 2008-12 : déclaration ou autorisation auprès de la Commission de Protection des Données Personnelles avant toute mise en service réelle. |
+| Transferts hors du pays | Aucun prévu si l'hébergement est au Sénégal ; à vérifier selon l'hébergeur retenu. |
+
+## **4.8 Journalisation et traçabilité**
+
+Sont tracées : connexions réussies et échouées, création, invitation et désactivation de comptes, publication et clôture d'offres, envoi de candidature, changement de statut, décisions de l'entreprise, validation de dossier, confirmation du choix, modification des règles de campagne et des référentiels. Chaque trace enregistre qui, quoi, quand et depuis quelle adresse. Durée de conservation proposée : 12 mois. Seul l'administrateur consulte le journal.
+
+## **4.9 Notifications (e-mail, SMS, push)**
+
+h>
+
+| **Événement déclencheur** | **Destinataire** | **Canal** | **Contenu type** |
+| --- | --- | --- | --- |
+| Invitation créée | Professeur, entreprise, administrateur | E-mail | Lien d'activation valable 7 jours |
+| Candidature envoyée | Étudiant ; entreprise | Appli, e-mail | Accusé de réception ; nouveau dossier à examiner |
+| Présélection ou entretien planifié | Étudiant | Appli, e-mail | « Sonatel vous a présélectionnée », date et lieu |
+| Candidature acceptée ou refusée | Étudiant | Appli, e-mail | Décision ; proposition à confirmer ; retour |
+| Dossier validé ou corrections demandées | Étudiant | Appli, e-mail | Avis du référent |
+| Dossier à valider | Professeur | Appli | Pièce reçue à examiner |
+| Échéance d'une offre proche | Entreprise | Appli | Clôture dans 3 jours, candidatures reçues |
+| Choix confirmé | Administrateur | Appli | Convention à préparer |
+
+Règles d'envoi : les e-mails sont placés en file d'attente et envoyés immédiatement ; l'adresse d'expédition est une adresse « ne pas répondre » à définir ; les notifications de l'application peuvent être marquées comme lues ; aucun SMS en version 1.
+
+## **4.10 Impression**
+
+Les listes et bilans proposés à l'export (étudiants suivis, dossiers d'une offre, suivi des stages, bilan de campagne) sont produits en PDF ou en tableur. Les pages imprimées sont au format A4 sans barre latérale, avec le nom de l'utilisateur et la date d'édition en pied de page.
+
+## **4.11 Aide en ligne**
+
+Un « Centre d'aide » est accessible dans la barre latérale de chaque rôle et un lien « Assistance » dans l'en-tête de la page de connexion. Les champs ont une aide courte sous le champ ; des encadrés expliquent les statuts et le score (« Pourquoi ce score ? »). L'aide est générale au site et propre à chaque page.
+
+## **4.12 Gestion des langues**
+
+La version 1 est en français uniquement. Les dates sont affichées au format « 18 janvier 2027 » ou jj/mm/aaaa, à l'heure de Dakar (UTC). Le navigateur n'influence pas la langue. L'ajout de l'anglais est possible plus tard grâce aux fichiers de traduction de Laravel ; la préférence serait alors enregistrée dans le profil.
+
+## **4.13 Workflow**
+
+L'application repose sur un circuit global : candidature (En attente, Présélectionné, Accepté ou Refusé), puis choix de l'étudiant, puis convention, puis stage. Les acteurs sont l'étudiant, l'entreprise et l'administrateur ; le professeur valide le dossier en amont. Le diagramme figure au paragraphe 5.3. Relances : l'administrateur relance les invitations non activées et les signatures de convention ; l'étudiant est notifié des échéances de réponse.
+
+## **4.14 Accessibilité**
+
+Référentiel visé : WCAG 2.1, niveau AA (équivalent du RGAA). Mesures : contraste d'au moins 4,5 pour 1, libellés sur tous les champs, focus visible, navigation complète au clavier, statuts toujours signalés par une icône et un texte en plus de la couleur, respect de la préférence de réduction des animations.
+
+## **4.15 Traitements planifiés**
+
+h>
+
+| **Traitement** | **Fréquence** | **Description** |
+| --- | --- | --- |
+| Clôture automatique des offres | Quotidien, 00:05 | Passe en « Clôturé » les offres dont la date limite est dépassée (à confirmer). |
+| Rappel d'échéance | Quotidien, 08:00 | Notifie les entreprises dont une offre se clôture dans 3 jours. |
+| Expiration des invitations | Quotidien, 00:10 | Marque comme expirées les invitations de plus de 7 jours. |
+| Envoi des e-mails en file | Continu | Envoie les notifications placées en file d'attente. |
+| Sauvegarde | Quotidien, 02:00 | Sauvegarde de la base de données et des fichiers. |
+
+# **5. Diagrammes d'activités**
+
+Légende : ellipse indigo = point d'entrée ; rectangle = action ; losange = décision ; note grise = état d'écran ; rectangle arrondi vert = point terminal ; rectangle rouge en pointillés = écran ou état prévu mais pas encore maquetté (voir paragraphe 8.1).
+
+## **5.1 Accès et comptes**
+
+![f1.png]([IMG]

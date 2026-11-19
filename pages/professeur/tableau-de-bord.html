@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageProfBord()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" x-text="'Bonjour ' + (user ? user.prenom : '')"></h1>
+          <p class="page-subtitle">Suivi des dossiers dont vous êtes le référent pédagogique — campagne janvier – juin 2027.</p>
+        </div>
+        <div class="row wrap">
+          <a class="btn btn-secondary" href="etudiants.html">Étudiants suivis</a>
+          <a class="btn btn-primary" href="recommander.html"><i data-lucide="star" aria-hidden="true"></i> Recommander un étudiant</a>
+        </div>
+      </div>
+
+      <div class="cols-4" style="margin-bottom:18px">
+        <div class="card kpi">
+          <div class="kpi-icon"><i data-lucide="users" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="etudiants.length"></div>
+            <div class="kpi-label">Étudiants suivis</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="cohortes.length + ' cohorte(s)'"></div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning)"><i data-lucide="clock" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="aTraiter.length"></div>
+            <div class="kpi-label">Dossiers à traiter</div>
+            <div class="tiny text-muted" style="margin-top:6px">Pièces ou dossiers en attente</div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--success-soft);color:var(--success)"><i data-lucide="check-circle-2" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="avis.length"></div>
+            <div class="kpi-label">Avis rendus</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="approuves + ' approuvé(s)'"></div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--info-soft);color:var(--info)"><i data-lucide="star" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="recommandations.length"></div>
+            <div class="kpi-label">Recommandations</div>
+            <div class="tiny text-muted" style="margin-top:6px">Publiées cette année</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols-2-1">
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="section-title">Dossiers à traiter</h2>
+                <p class="tiny text-muted">Les pièces déposées ou modifiées attendent votre avis.</p>
+              </div>
+              <a class="btn btn-ghost btn-sm" href="etudiants.html">Tout voir <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="aTraiter.length === 0">
+                <div class="empty">
+                  <div class="empty-icon"><i data-lucide="check-circle-2" aria-hidden="true"></i></div>
+                  <p class="empty-title">Tout est à jour</p>
+                  <p class="small">Aucun dossier en attente de votre part.</p>
+                </div>
+              </template>
+
+              <template x-for="e in aTraiter" :key="e.id_user">
+                <div class="row" style="padding:13px 18px;border-bottom:1px solid var(--border);gap:12px">
+                  <span class="avatar" aria-hidden="true" x-text="SM.ui.initiales(e.prenom, e.nom)"></span>
+                  <div style="min-width:0;flex:1">
+                    <div class="strong" style="font-size:13.5px" x-text="e.prenom + ' ' + e.nom"></div>
+                    <div class="tiny text-muted">
+                      <span x-text="e.programme"></span> · <span x-text="e.matricule"></span> ·
+                      <span x-text="e.documentsEnAttente + ' pièce(s) à valider'"></span>
+                    </div>
+                  </div>
+                  <span x-html="SM.ui.badge('etat_revue', e.etat_revue)"></span>
+                  <a class="btn btn-soft btn-sm" :href="'dossier.html?id=' + e.id_user">Ouvrir</a>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Derniers avis rendus</h2>
+              <span class="tiny text-muted" x-text="avis.length + ' au total'"></span>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="avis.length === 0">
+                <p class="small text-muted" style="padding:16px">Vous n’avez pas encore rendu d’avis.</p>
+              </template>
+              <template x-for="a in avis.slice(0, 4)" :key="a.id_avis">
+                <div class="row" style="padding:12px 18px;border-bottom:1px solid var(--border);gap:10px;align-items:flex-start">
+                  <span x-html="SM.ui.badge('decision_avis', a.decision)"></span>
+                  <div style="flex:1;min-width:0">
+                    <div class="strong" style="font-size:12.5px" x-text="SM.ui.nomComplet(a.id_etudiant)"></div>
+                    <div class="tiny text-muted" x-text="a.commentaire"></div>
+                  </div>
+                  <span class="tiny text-muted" x-text="SM.ui.fmtDateCourt(a.date_avis)"></span>
+                </div>
+              </template>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Mes cohortes</h2></div>
+            <div class="card-body" style="padding:0">
+              <template x-for="c in mesCohortes" :key="c.id_cohorte">
+                <div class="row" style="padding:11px 18px;border-bottom:1px solid var(--border);gap:10px">
+                  <i data-lucide="users-round" style="width:16px;height:16px;color:var(--muted)" aria-hidden="true"></i>
+                  <div style="min-width:0">
+                    <div class="strong" style="font-size:12.5px" x-text="c.nom"></div>
+                    <div class="tiny text-muted" x-text="c.annee_universitaire + ' · ' + compterCohorte(c.id_cohorte) + ' étudiant(s)'"></div>
+                  </div>
+                </div>
+              </template>
+              <template x-if="mesCohortes.length === 0">
+                <p class="small text-muted" style="padding:16px">Aucune cohorte ne vous est attribuée.</p>
+              </template>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-body">
+              <h3 class="section-title" style="margin-bottom:8px">À retenir</h3>
+              <ul class="small text-2" style="padding-left:16px;margin:0;line-height:1.8">
+                <li>Vous voyez uniquement les étudiants de vos cohortes (RG-10).</li>
+                <li>Un avis « corrections demandées » repasse le dossier en attente côté étudiant.</li>
+                <li>La recommandation est distincte de l’avis : elle est visible par les entreprises.</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-professeur.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Tableau de bord professeur
+     [SIDATY] GET /api/professeur/{id}/cohortes puis les étudiants liés,
+     GET /api/document?id_etudiant=..., GET /api/avis_pedagogique?id_professeur={id}
+     Périmètre : uniquement les cohortes du prof connecté (RG-10).
+     =================================================================== */
+  function pageProfBord() {
+    return {
+      chargement: true,
+      user: null,
+      cohortes: [],
+      etudiants: [],
+      documents: [],
+      avis: [],
+      recommandations: [],
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        var res = await Promise.all([
+          SM.api.cohorte.lister({ id_professeur: this.user.id_user }),
+          SM.api.document.lister(),
+          SM.api.avis_pedagogique.lister({ id_professeur: this.user.id_user }),
+          SM.api.recommandation.lister({ id_professeur: this.user.id_user })
+        ]);
+
+        this.cohortes = res[0].data || [];
+        this.documents = res[1].data || [];
+        this.avis = (res[2].data || []).sort(function (a, b) { return new Date(b.date_avis) - new Date(a.date_avis); });
+        this.recommandations = res[3].data || [];
+
+        var idsCohortes = this.cohortes.map(function (c) { return Number(c.id_cohorte); });
+        var moi = this;
+        this.etudiants = (SM.db.etudiant || [])
+          .filter(function (e) { return idsCohortes.indexOf(Number(e.id_cohorte)) !== -1; })
+          .map(function (e) { return moi.enrichir(e); });
+
+        this.chargement = false;
+      },
+
+      enrichir: function (e) {
+        var u = SM.ui.utilisateur(e.id_user);
+        var p = SM.ui.programme(e.id_programme);
+        return {
+          id_user: e.id_user, prenom: u ? u.prenom : '', nom: u ? u.nom : '',
+          matricule: e.matricule, programme: p ? p.nom : '', etat_revue: e.etat_revue,
+          taux_completude: e.taux_completude,
+          documentsEnAttente: this.documents.filter(function (d) {
+            return Number(d.id_etudiant) === Number(e.id_user) && d.statut === 'a_valider';
+          }).length,
+          aTraiter: e.etat_revue !== 'valide' || this.documents.some(function (d) {
+            return Number(d.id_etudiant) === Number(e.id_user) && d.statut === 'a_valider';
+          })
+        };
+      },
+
+      get aTraiter() { return this.etudiants.filter(function (e) { return e.aTraiter; }); },
+      get approuves() { return this.avis.filter(function (a) { return a.decision === 'approuve'; }).length; },
+      get mesCohortes() { return this.cohortes; },
+
+      compterCohorte: function (id) {
+        return (SM.db.etudiant || []).filter(function (e) { return Number(e.id_cohorte) === Number(id); }).length;
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'professeur',
+    page: 'tableau-de-bord',
+    titre: 'Tableau de bord',
+    sousTitre: 'Suivi pédagogique'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

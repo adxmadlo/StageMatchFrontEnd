@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Étudiants suivis — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageProfEtudiants()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Étudiants suivis</h1>
+          <p class="page-subtitle">Les étudiants de vos cohortes. Ouvrez un dossier pour contrôler les pièces et rendre un avis.</p>
+        </div>
+        <a class="btn btn-primary" href="recommander.html"><i data-lucide="star" aria-hidden="true"></i> Recommander</a>
+      </div>
+
+      <section class="card" style="margin-bottom:18px">
+        <div class="card-body row wrap" style="gap:14px">
+          <div class="header-search" style="min-width:240px;flex:1">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <label class="sr-only" for="recherche-etu">Rechercher un étudiant</label>
+            <input id="recherche-etu" type="search" placeholder="Nom, matricule, programme…" x-model="recherche">
+          </div>
+          <div class="pill-tabs" role="tablist" aria-label="Filtrer par état de revue">
+            <button type="button" class="pill-tab" role="tab" :aria-selected="filtre === ''" @click="filtre = ''">
+              Tous <span x-text="'(' + etudiants.length + ')'"></span>
+            </button>
+            <template x-for="s in etats" :key="s.value">
+              <button type="button" class="pill-tab" role="tab" :aria-selected="filtre === s.value"
+                      @click="filtre = s.value">
+                <span x-text="s.label"></span> <span x-text="'(' + compter(s.value) + ')'"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+      </section>
+
+      <template x-if="chargement">
+        <div class="card skeleton" style="height:300px"></div>
+      </template>
+
+      <div class="card" x-show="!chargement" x-cloak>
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Liste des étudiants de vos cohortes</caption>
+            <thead>
+              <tr>
+                <th scope="col">Étudiant</th>
+                <th scope="col">Programme</th>
+                <th scope="col">Complétude</th>
+                <th scope="col">Dossier</th>
+                <th scope="col" class="num">Candidatures</th>
+                <th scope="col" class="num">Pièces à valider</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-if="resultats.length === 0">
+                <tr><td colspan="7">
+                  <div class="empty">
+                    <div class="empty-icon"><i data-lucide="users" aria-hidden="true"></i></div>
+                    <p class="empty-title">Aucun étudiant</p>
+                    <p class="small">Aucun étudiant ne correspond à ce filtre.</p>
+                  </div>
+                </td></tr>
+              </template>
+              <template x-for="e in resultats" :key="e.id_user">
+                <tr>
+                  <td>
+                    <div class="row" style="gap:10px">
+                      <span class="avatar" aria-hidden="true" x-text="SM.ui.initiales(e.prenom, e.nom)"></span>
+                      <div>
+                        <a class="strong" :href="'dossier.html?id=' + e.id_user" x-text="e.prenom + ' ' + e.nom" style="font-size:13px"></a>
+                        <div class="tiny text-muted mono" x-text="e.matricule"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div x-text="e.programme"></div>
+                    <div class="tiny text-muted" x-text="e.niveau ? SM.label('niveau', e.niveau) : ''"></div>
+                  </td>
+                  <td style="min-width:130px">
+                    <div class="row" style="gap:8px">
+                      <div class="progress" style="width:70px"><span :style="'width:' + e.taux_completude + '%'" :class="SM.ui.classeTaux(e.taux_completude)"></span></div>
+                      <span class="tiny" x-text="e.taux_completude + '%'"></span>
+                    </div>
+                  </td>
+                  <td><span x-html="SM.ui.badge('etat_revue', e.etat_revue)"></span></td>
+                  <td class="num" x-text="e.candidatures"></td>
+                  <td class="num">
+                    <span class="badge" :class="e.documentsEnAttente ? 'badge-warning' : 'badge-success'"
+                          x-text="e.documentsEnAttente"></span>
+                  </td>
+                  <td>
+                    <div class="row" style="gap:6px;justify-content:flex-end">
+                      <a class="btn btn-secondary btn-sm" :href="'dossier.html?id=' + e.id_user">Dossier</a>
+                      <a class="btn btn-soft btn-sm" :href="'recommander.html?id=' + e.id_user">Recommander</a>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-professeur.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Étudiants suivis
+     [SIDATY] GET /api/professeur/{id}/etudiants (jointure cohorte).
+     Ne renvoie QUE les étudiants des cohortes du prof connecté.
+     =================================================================== */
+  function pageProfEtudiants() {
+    return {
+      chargement: true,
+      user: null,
+      etudiants: [],
+      filtre: '',
+      recherche: '',
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('q')) this.recherche = params.get('q');
+
+        var resCohortes = await SM.api.cohorte.lister({ id_professeur: this.user.id_user });
+        var ids = (resCohortes.data || []).map(function (c) { return Number(c.id_cohorte); });
+        var resDocs = await SM.api.document.lister();
+        var docs = resDocs.data || [];
+
+        this.etudiants = (SM.db.etudiant || [])
+          .filter(function (e) { return ids.indexOf(Number(e.id_cohorte)) !== -1; })
+          .map(function (e) {
+            var u = SM.ui.utilisateur(e.id_user);
+            var p = SM.ui.programme(e.id_programme);
+            return {
+              id_user: e.id_user,
+              prenom: u ? u.prenom : '', nom: u ? u.nom : '',
+              matricule: e.matricule,
+              programme: p ? p.nom : '',
+              niveau: SM.ui.niveauEtudiant(e.id_user),
+              taux_completude: e.taux_completude,
+              etat_revue: e.etat_revue,
+              candidatures: (SM.db.candidature || []).filter(function (c) { return Number(c.id_etudiant) === Number(e.id_user); }).length,
+              documentsEnAttente: docs.filter(function (d) {
+                return Number(d.id_etudiant) === Number(e.id_user) && d.statut === 'a_valider';
+              }).length
+            };
+          });
+
+        this.chargement = false;
+      },
+
+      get etats() { return SM.options('etat_revue'); },
+
+      get resultats() {
+        var q = String(this.recherche || '').toLowerCase().trim();
+        var moi = this;
+        return this.etudiants.filter(function (e) {
+          if (moi.filtre && e.etat_revue !== moi.filtre) return false;
+          if (q) {
+            var texte = (e.prenom + ' ' + e.nom + ' ' + e.matricule + ' ' + e.programme).toLowerCase();
+            if (texte.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      },
+
+      compter: function (etat) {
+        return this.etudiants.filter(function (e) { return e.etat_revue === etat; }).length;
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'professeur',
+    page: 'etudiants',
+    titre: 'Étudiants suivis',
+    sousTitre: 'Contrôle des dossiers'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

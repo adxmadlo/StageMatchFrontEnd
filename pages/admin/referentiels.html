@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Référentiels — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageReferentiels()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Référentiels</h1>
+          <p class="page-subtitle">Universités, programmes, entreprises, sites, accords, campagnes, compétences et modèles de lettres.</p>
+        </div>
+        <button type="button" class="btn btn-primary" @click="ouvrirCreation()">
+          <i data-lucide="plus" aria-hidden="true"></i> Ajouter
+        </button>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Référentiels">
+        <template x-for="o in onglets" :key="o.cle">
+          <button type="button" class="tab" role="tab" :aria-selected="onglet === o.cle"
+                  @click="changerOnglet(o.cle)">
+            <i :data-lucide="o.icone" aria-hidden="true"></i>
+            <span x-text="o.label"></span>
+            <span class="badge badge-neutral" style="padding:0 6px" x-text="compter(o.cle)"></span>
+          </button>
+        </template>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="section-title" x-text="config.titre"></h2>
+            <p class="tiny text-muted" x-text="config.description"></p>
+          </div>
+          <div class="row" style="gap:10px">
+            <div class="header-search" style="min-width:210px">
+              <i data-lucide="search" aria-hidden="true"></i>
+              <label class="sr-only" for="filtre-ref">Rechercher</label>
+              <input id="filtre-ref" type="search" placeholder="Rechercher…" x-model="recherche">
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" @click="ouvrirCreation()">
+              <i data-lucide="plus" aria-hidden="true"></i> Ajouter
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only" x-text="config.titre"></caption>
+            <thead>
+              <tr>
+                <template x-for="col in config.colonnes" :key="col.cle">
+                  <th scope="col" x-text="col.label"></th>
+                </template>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-if="resultats.length === 0">
+                <tr>
+                  <td :colspan="config.colonnes.length + 1">
+                    <div class="empty">
+                      <div class="empty-icon"><i data-lucide="database" aria-hidden="true"></i></div>
+                      <p class="empty-title">Aucune entrée</p>
+                      <p class="small">Ajoutez une première ligne dans ce référentiel.</p>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+              <template x-for="l in resultats" :key="l[config.cle]">
+                <tr>
+                  <template x-for="col in config.colonnes" :key="col.cle">
+                    <td>
+                      <span x-show="col.type !== 'badge'" x-text="valeur(l, col)"></span>
+                      <span x-show="col.type === 'badge'" x-html="SM.ui.badge(col.enum, l[col.cle])"></span>
+                    </td>
+                  </template>
+                  <td>
+                    <div class="row" style="gap:6px;justify-content:flex-end">
+                      <button type="button" class="btn btn-ghost btn-sm" @click="ouvrirEdition(l)" aria-label="Modifier">
+                        <i data-lucide="pencil" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-sm" @click="supprimer(l)" aria-label="Supprimer">
+                        <i data-lucide="trash-2" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="aide" style="margin-top:16px">
+        <i data-lucide="info" aria-hidden="true"></i>
+        <div>La suppression est bloquée si des données y font référence (ON DELETE RESTRICT). Désactivez plutôt un accord ou une campagne arrivée à échéance.</div>
+      </div>
+
+      <!-- Dialogue création / édition -->
+      <dialog class="dialog" style="width:min(620px,94vw)" x-ref="dlgRef" @close="erreurs = {}">
+        <div class="dialog-head">
+          <h2 class="dialog-title" x-text="edition ? 'Modifier — ' + config.titre : 'Ajouter — ' + config.titre"></h2>
+          <p class="small text-muted" style="margin-top:4px" x-text="config.description"></p>
+        </div>
+        <div class="dialog-body">
+          <form @submit.prevent="enregistrer()" novalidate id="form-ref">
+            <div class="form-grid">
+              <template x-for="champ in config.champs" :key="champ.nom">
+                <div class="field" :style="champ.span === 2 ? 'grid-column:span 2' : ''">
+                  <label class="label" :for="'f-' + champ.nom">
+                    <span x-text="champ.label"></span>
+                    <span class="req" x-show="champ.requis" aria-hidden="true">*</span>
+                  </label>
+
+                  <template x-if="champ.type === 'texte' || champ.type === 'date' || champ.type === 'nombre'">
+                    <input class="input" :id="'f-' + champ.nom" :name="champ.nom"
+                           :type="champ.type === 'nombre' ? 'number' : (champ.type === 'date' ? 'date' : 'text')"
+                           x-model="form[champ.nom]" :aria-invalid="!!erreurs[champ.nom]">
+                  </template>
+
+                  <template x-if="champ.type === 'textarea'">
+                    <textarea class="textarea" :id="'f-' + champ.nom" :name="champ.nom" rows="6"
+                              x-model="form[champ.nom]" :aria-invalid="!!erreurs[champ.nom]"></textarea>
+                  </template>
+
+                  <template x-if="champ.type === 'ref'">
+                    <select class="select" :id="'f-' + champ.nom" :name="champ.nom" x-model="form[champ.nom]">
+                      <option value="">Choisir…</option>
+                      <template x-for="o in optionsRef(champ.ref)" :key="o.id">
+                        <option :value="o.id" x-text="o.label"></option>
+                      </template>
+                    </select>
+                  </template>
+
+                  <template x-if="champ.type === 'select'">
+                    <select class="select" :id="'f-' + champ.nom" :name="champ.nom" x-model="form[champ.nom]">
+                      <option value="">Choisir…</option>
+                      <template x-for="o in SM.options(champ.enum)" :key="o.value">
+                        <option :value="o.value" x-text="o.label"></option>
+                      </template>
+                    </select>
+                  </template>
+
+                  <template x-if="champ.type === 'niveaux'">
+                    <div class="row wrap" style="gap:6px">
+                      <template x-for="n in niveaux" :key="n.value">
+                        <button type="button" class="chip chip-select"
+                                :aria-pressed="(form.niveaux_autorises || []).indexOf(n.value) !== -1"
+                                @click="basculerNiveau(n.value)" x-text="n.value"></button>
+                      </template>
+                    </div>
+                  </template>
+
+                  <p class="help" x-show="champ.aide" x-text="champ.aide"></p>
+                  <p class="erreur" x-show="erreurs[champ.nom]" x-cloak>
+                    <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs[champ.nom]"></span>
+                  </p>
+                </div>
+              </template>
+            </div>
+          </form>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn btn-secondary" @click="$refs.dlgRef.close()">Annuler</button>
+          <button type="button" class="btn btn-primary" @click="enregistrer()"
+                  :class="enregistrement && 'is-loading'" :disabled="enregistrement">
+            <span x-text="edition ? 'Enregistrer' : 'Ajouter'"></span>
+          </button>
+        </div>
+      </dialog>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-admin.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Référentiels (8 tables)
+     [SIDATY] Un seul écran générique : chaque bloc de CONFIGS décrit les
+     colonnes et les champs. Tu peux brancher les routes CRUD Laravel
+     derrière SM.api[table].creer / modifier / supprimer sans toucher au HTML.
+     =================================================================== */
+
+  var CONFIGS = {
+    universite: {
+      cle: 'id_universite', titre: 'Universités', description: 'Établissements partenaires de Dakar.',
+      colonnes: [
+        { cle: 'sigle', label: 'Sigle', type: 'texte' },
+        { cle: 'nom', label: 'Nom', type: 'texte' }
+      ],
+      champs: [
+        { nom: 'nom', label: 'Nom complet', type: 'texte', requis: true, span: 2 },
+        { nom: 'sigle', label: 'Sigle', type: 'texte', requis: true, aide: 'Sigle unique (UNIQUE en base).' }
+      ]
+    },
+    programme: {
+      cle: 'id_programme', titre: 'Programmes', description: 'Filières par université et niveaux autorisés.',
+      colonnes: [
+        { cle: 'nom', label: 'Programme', type: 'texte' },
+        { cle: 'id_universite', label: 'Université', type: 'ref', ref: 'universite' },
+        { cle: 'niveaux_autorises', label: 'Niveaux', type: 'niveaux' }
+      ],
+      champs: [
+        { nom: 'id_universite', label: 'Université', type: 'ref', ref: 'universite', requis: true },
+        { nom: 'nom', label: 'Nom du programme', type: 'texte', requis: true },
+        { nom: 'niveaux_autorises', label: 'Niveaux autorisés', type: 'niveaux', requis: true, span: 2, aide: 'SET MySQL : au moins un niveau.' }
+      ]
+    },
+    entreprise: {
+      cle: 'id_entreprise', titre: 'Entreprises', description: 'Entreprises qui publient des offres.',
+      colonnes: [{ cle: 'nom', label: 'Nom', type: 'texte' }],
+      champs: [{ nom: 'nom', label: 'Nom de l’entreprise', type: 'texte', requis: true, span: 2, aide: 'Nom unique (UNIQUE en base).' }]
+    },
+    site_entreprise: {
+      cle: 'id_site', titre: 'Sites', description: 'Adresses à Dakar rattachées aux entreprises.',
+      colonnes: [
+        { cle: 'id_entreprise', label: 'Entreprise', type: 'ref', ref: 'entreprise' },
+        { cle: 'adresse', label: 'Adresse', type: 'texte' }
+      ],
+      champs: [
+        { nom: 'id_entreprise', label: 'Entreprise', type: 'ref', ref: 'entreprise', requis: true },
+        { nom: 'adresse', label: 'Adresse complète', type: 'texte', requis: true, span: 2 }
+      ]
+    },
+    accord: {
+      cle: 'id_accord', titre: 'Accords', description: 'Conventions-cadres entreprise ↔ université.',
+      colonnes: [
+        { cle: 'id_entreprise', label: 'Entreprise', type: 'ref', ref: 'entreprise' },
+        { cle: 'id_universite', label: 'Université', type: 'ref', ref: 'universite' },
+        { cle: 'etat', label: 'État', type: 'badge', enum: 'etat_accord' },
+        { cle: 'date_echeance', label: 'Échéance', type: 'date' }
+      ],
+      champs: [
+        { nom: 'id_entreprise', label: 'Entreprise', type: 'ref', ref: 'entreprise', requis: true },
+        { nom: 'id_universite', label: 'Université', type: 'ref', ref: 'universite', requis: true },
+        { nom: 'etat', label: 'État', type: 'select', enum: 'etat_accord', requis: true },
+        { nom: 'date_echeance', label: 'Date d’échéance', type: 'date' }
+      ]
+    },
+    campagne: {
+      cle: 'id_campagne', titre: 'Campagnes', description: 'Périodes de recrutement des stages.',
+      colonnes: [
+        { cle: 'libelle', label: 'Libellé', type: 'texte' },
+        { cle: 'date_debut', label: 'Début', type: 'date' },
+        { cle: 'date_fin', label: 'Fin', type: 'date' }
+      ],
+      champs: [
+        { nom: 'libelle', label: 'Libellé', type: 'texte', requis: true, span: 2 },
+        { nom: 'date_debut', label: 'Date de début', type: 'date', requis: true },
+        { nom: 'date_fin', label: 'Date de fin', type: 'date', requis: true }
+      ]
+    },
+    competence: {
+      cle: 'id_competence', titre: 'Compétences', description: 'Référentiel utilisé par le calcul du score.',
+      colonnes: [{ cle: 'libelle', label: 'Libellé', type: 'texte' }],
+      champs: [{ nom: 'libelle', label: 'Libellé', type: 'texte', requis: true, span: 2, aide: 'Libellé unique (UNIQUE en base).' }]
+    },
+    modele_lettre: {
+      cle: 'id_modele', titre: 'Modèles de lettres', description: 'Modèles proposés aux étudiants. Les variables (nom, entreprise, poste, competences) sont remplacées à l’envoi.',
+      colonnes: [
+        { cle: 'titre', label: 'Titre', type: 'texte' },
+        { cle: 'contenu', label: 'Aperçu', type: 'extrait' }
+      ],
+      champs: [
+        { nom: 'titre', label: 'Titre', type: 'texte', requis: true, span: 2 },
+        { nom: 'contenu', label: 'Contenu', type: 'textarea', requis: true, span: 2, aide: 'Variables attendues : nom, entreprise, poste, competences (entre doubles accolades).' }
+      ]
+    }
+  };
+
+  function pageReferentiels() {
+    return {
+      onglet: 'universite',
+      lignes: [],
+      recherche: '',
+      edition: null,
+      form: {},
+      erreurs: {},
+      enregistrement: false,
+
+      onglets: [
+        { cle: 'universite', label: 'Universités', icone: 'building' },
+        { cle: 'programme', label: 'Programmes', icone: 'graduation-cap' },
+        { cle: 'entreprise', label: 'Entreprises', icone: 'briefcase' },
+        { cle: 'site_entreprise', label: 'Sites', icone: 'map-pin' },
+        { cle: 'accord', label: 'Accords', icone: 'handshake' },
+        { cle: 'campagne', label: 'Campagnes', icone: 'calendar-range' },
+        { cle: 'competence', label: 'Compétences', icone: 'tags' },
+        { cle: 'modele_lettre', label: 'Modèles de lettres', icone: 'file-text' }
+      ],
+
+      async init() { await this.charger(); },
+
+      get config() { return CONFIGS[this.onglet]; },
+      get niveaux() { return SM.options('niveau'); },
+
+      get resultats() {
+        var q = String(this.recherche || '').toLowerCase().trim();
+        if (!q) return this.lignes;
+        return this.lignes.filter(function (l) {
+          return JSON.stringify(l).toLowerCase().indexOf(q) !== -1;
+        });
+      },
+
+      compter: function (table) {
+        return (SM.db[table] || []).length;
+      },
+
+      async charger() {
+        var res = await SM.api[this.onglet].lister();
+        this.lignes = res.data || [];
+      },
+
+      changerOnglet: function (cle) {
+        this.onglet = cle;
+        this.recherche = '';
+        this.charger();
+      },
+
+      optionsRef: function (table) {
+        if (table === 'universite') {
+          return (SM.db.universite || []).map(function (u) { return { id: u.id_universite, label: u.sigle + ' — ' + u.nom }; });
+        }
+        if (table === 'entreprise') {
+          return (SM.db.entreprise || []).map(function (e) { return { id: e.id_entreprise, label: e.nom }; });
+        }
+        return [];
+      },
+
+      valeur: function (ligne, col) {
+        var v = ligne[col.cle];
+        if (col.type === 'ref') {
+          var table = col.ref;
+          if (table === 'universite') {
+            var u = SM.ui.universite(v);
+            return u ? u.sigle : '—';
+          }
+          if (table === 'entreprise') {
+            var e = SM.ui.entreprise(v);
+            return e ? e.nom : '—';
+          }
+          return v || '—';
+        }
+        if (col.type === 'date') return v ? SM.ui.fmtDateCourt(v) : '—';
+        if (col.type === 'niveaux') return (v || []).join(', ') || '—';
+        if (col.type === 'extrait') return v ? (String(v).slice(0, 70) + (String(v).length > 70 ? '…' : '')) : '—';
+        return v === null || v === undefined || v === '' ? '—' : v;
+      },
+
+      formVide: function () {
+        var f = {};
+        this.config.champs.forEach(function (c) {
+          f[c.nom] = c.type === 'niveaux' ? [] : '';
+        });
+        if (this.onglet === 'accord') f.etat = 'actif';
+        return f;
+      },
+
+      ouvrirCreation: function () {
+        this.edition = null;
+        this.erreurs = {};
+        this.form = this.formVide();
+        this.$refs.dlgRef.showModal();
+      },
+
+      ouvrirEdition: function (ligne) {
+        this.edition = ligne;
+        this.erreurs = {};
+        var copie = JSON.parse(JSON.stringify(ligne));
+        if (this.onglet === 'programme') {
+          copie.niveaux_autorises = (ligne.niveaux_autorises || []).slice();
+        }
+        this.form = copie;
+        this.$refs.dlgRef.showModal();
+      },
+
+      basculerNiveau: function (niveau) {
+        if (!Array.isArray(this.form.niveaux_autorises)) this.form.niveaux_autorises = [];
+        var i = this.form.niveaux_autorises.indexOf(niveau);
+        if (i === -1) this.form.niveaux_autorises.push(niveau);
+        else this.form.niveaux_autorises.splice(i, 1);
+      },
+
+      valider: function () {
+        this.erreurs = {};
+        var moi = this;
+        this.config.champs.forEach(function (c) {
+          if (c.requis && c.type !== 'niveaux') {
+            var err = SM.valid.requis(moi.form[c.nom], c.label);
+            if (err) moi.erreurs[c.nom] = err;
+          }
+        });
+
+        if (this.onglet === 'programme' && (!this.form.niveaux_autorises || this.form.niveaux_autorises.length === 0)) {
+          this.erreurs.niveaux_autorises = 'Sélectionnez au moins un niveau autorisé.';
+        }
+
+        if (this.onglet === 'campagne') {
+          var errFin = SM.valid.dateApres(this.form.date_fin, this.form.date_debut, 'La date de fin', 'la date de début');
+          if (errFin) this.erreurs.date_fin = errFin;
+        }
+
+        if (this.onglet === 'accord' && this.form.id_entreprise && this.form.id_universite) {
+          var doublon = (SM.db.accord || []).some(function (a) {
+            return Number(a.id_entreprise) === Number(moi.form.id_entreprise)
+              && Number(a.id_universite) === Number(moi.form.id_universite)
+              && (!moi.edition || Number(a.id_accord) !== Number(moi.edition.id_accord));
+          });
+          if (doublon) this.erreurs.id_universite = 'Un accord existe déjà entre cette entreprise et cette université (uq_accord).';
+        }
+
+        return SM.valid.estValide(this.erreurs);
+      },
+
+      enregistrer: async function () {
+        if (!this.valider()) return;
+
+        this.enregistrement = true;
+        var table = this.onglet;
+        var payload = {};
+
+        this.config.champs.forEach(function (c) {
+          var v = this.form[c.nom];
+          if (c.type === 'nombre' || c.type === 'ref') v = v === '' || v === null ? null : Number(v);
+          payload[c.nom] = v;
+        }.bind(this));
+
+        var res = this.edition
+          ? await SM.api[table].modifier(this.edition[this.config.cle], payload)
+          : await SM.api[table].creer(payload);
+        this.enregistrement = false;
+
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        this.$refs.dlgRef.close();
+        this.edition = null;
+        await this.charger();
+        SM.ui.toast(res.message || 'Enregistré.', 'success');
+      },
+
+      supprimer: async function (ligne) {
+        var nom = ligne.nom || ligne.libelle || ligne.adresse || ligne.titre || ('#' + ligne[this.config.cle]);
+        var ok = await SM.ui.confirmer({
+          titre: 'Supprimer cette entrée ?',
+          message: '<p><strong>' + nom + '</strong> sera supprimé du référentiel.</p>'
+            + '<p style="margin-top:8px">Si des données y font référence, la base refusera la suppression.</p>',
+          confirmer: 'Supprimer',
+          danger: true
+        });
+        if (!ok) return;
+
+        var res = await SM.api[this.onglet].supprimer(ligne[this.config.cle]);
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        await this.charger();
+        SM.ui.toast('Entrée supprimée.', 'success');
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'administrateur',
+    page: 'referentiels',
+    titre: 'Référentiels',
+    sousTitre: 'Données de référence'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

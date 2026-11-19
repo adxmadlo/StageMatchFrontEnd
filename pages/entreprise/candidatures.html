@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candidatures — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageEntCandidatures()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Candidatures</h1>
+          <p class="page-subtitle">Triez par score pour lire les dossiers, puis présélectionnez, acceptez ou refusez. La décision reste toujours humaine.</p>
+        </div>
+        <a class="btn btn-secondary" href="offres.html">Mes offres</a>
+      </div>
+
+      <section class="card" style="margin-bottom:18px">
+        <div class="card-body stack" style="gap:12px">
+          <div class="pill-tabs" role="tablist" aria-label="Filtrer par statut">
+            <button type="button" class="pill-tab" role="tab" :aria-selected="filtreStatut === ''" @click="filtreStatut = ''">
+              Toutes <span x-text="'(' + candidatures.length + ')'"></span>
+            </button>
+            <template x-for="s in statuts" :key="s.value">
+              <button type="button" class="pill-tab" role="tab" :aria-selected="filtreStatut === s.value"
+                      @click="filtreStatut = s.value">
+                <span x-text="s.label"></span> <span x-text="'(' + compter(s.value) + ')'"></span>
+              </button>
+            </template>
+          </div>
+
+          <div class="row wrap" style="gap:12px">
+            <div class="field" style="min-width:240px;flex:1">
+              <label class="label" for="filtre-offre">Offre</label>
+              <select class="select" id="filtre-offre" x-model="filtreOffre">
+                <option value="">Toutes mes offres</option>
+                <template x-for="o in offres" :key="o.id_offre">
+                  <option :value="o.id_offre" x-text="o.reference + ' — ' + o.intitule"></option>
+                </template>
+              </select>
+            </div>
+            <div class="field" style="min-width:200px;flex:1">
+              <label class="label" for="recherche">Recherche</label>
+              <input class="input" id="recherche" type="search" placeholder="Nom de l’étudiant…" x-model="recherche">
+            </div>
+            <div class="field" style="min-width:160px">
+              <label class="label" for="tri">Tri</label>
+              <select class="select" id="tri" x-model="tri">
+                <option value="score">Meilleur score</option>
+                <option value="recent">Plus récentes</option>
+                <option value="nom">Nom (A → Z)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <template x-if="chargement">
+        <div class="card skeleton" style="height:300px"></div>
+      </template>
+
+      <div class="card" x-show="!chargement" x-cloak>
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Candidatures reçues sur vos offres</caption>
+            <thead>
+              <tr>
+                <th scope="col">Candidat</th>
+                <th scope="col">Offre</th>
+                <th scope="col" class="num">Score</th>
+                <th scope="col">Envoyée le</th>
+                <th scope="col">Statut</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-if="resultats.length === 0">
+                <tr><td colspan="6">
+                  <div class="empty">
+                    <div class="empty-icon"><i data-lucide="inbox" aria-hidden="true"></i></div>
+                    <p class="empty-title">Aucune candidature</p>
+                    <p class="small">Aucune candidature ne correspond à ces filtres.</p>
+                  </div>
+                </td></tr>
+              </template>
+
+              <template x-for="c in resultats" :key="c.id_candidature">
+                <tr>
+                  <td style="min-width:200px">
+                    <div class="row" style="gap:10px">
+                      <span class="avatar" aria-hidden="true" x-text="initiales(c)"></span>
+                      <div>
+                        <a class="strong" :href="'candidat.html?id=' + c.id_candidature" x-text="SM.ui.nomComplet(c.id_etudiant)" style="font-size:13px"></a>
+                        <div class="tiny text-muted" x-text="programmeDe(c)"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td style="min-width:180px">
+                    <div class="small" x-text="SM.ui.offre(c.id_offre) ? SM.ui.offre(c.id_offre).intitule : ''"></div>
+                    <div class="tiny text-muted mono" x-text="c.reference"></div>
+                  </td>
+                  <td class="num">
+                    <span class="badge" :class="c.score >= 75 ? 'badge-success' : (c.score >= 50 ? 'badge-accent' : 'badge-warning')"
+                          x-text="c.score + '/100'"></span>
+                  </td>
+                  <td class="small" x-text="SM.ui.fmtDateCourt(c.date_envoi)"></td>
+                  <td><span x-html="SM.ui.badge('statut_candidature', c.statut)"></span></td>
+                  <td>
+                    <div class="row" style="justify-content:flex-end">
+                      <a class="btn btn-soft btn-sm" :href="'candidat.html?id=' + c.id_candidature">Ouvrir le dossier</a>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-entreprise.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Candidatures reçues (entreprise)
+     [SIDATY] GET /api/candidature?... filtré sur les offres de
+     l'entreprise connectée. Ne jamais exposer les candidatures des autres.
+     =================================================================== */
+  function pageEntCandidatures() {
+    return {
+      chargement: true,
+      user: null,
+      entreprise: null,
+      offres: [],
+      candidatures: [],
+      filtreStatut: '',
+      filtreOffre: '',
+      recherche: '',
+      tri: 'score',
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        this.entreprise = SM.ui.entreprise(this.user.id_entreprise);
+
+        var resOffres = await SM.api.offre.lister({ id_entreprise: this.user.id_entreprise });
+        this.offres = resOffres.data || [];
+        var ids = this.offres.map(function (o) { return Number(o.id_offre); });
+
+        var resCand = await SM.api.candidature.lister();
+        this.candidatures = (resCand.data || []).filter(function (c) { return ids.indexOf(Number(c.id_offre)) !== -1; });
+
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('id_offre')) this.filtreOffre = Number(params.get('id_offre'));
+        if (params.get('q')) this.recherche = params.get('q');
+
+        this.chargement = false;
+      },
+
+      get statuts() { return SM.options('statut_candidature'); },
+
+      get resultats() {
+        var moi = this;
+        var q = String(this.recherche || '').toLowerCase().trim();
+        var liste = this.candidatures.filter(function (c) {
+          if (moi.filtreStatut && c.statut !== moi.filtreStatut) return false;
+          if (moi.filtreOffre && Number(c.id_offre) !== Number(moi.filtreOffre)) return false;
+          if (q && SM.ui.nomComplet(c.id_etudiant).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        if (this.tri === 'score') liste.sort(function (a, b) { return b.score - a.score; });
+        if (this.tri === 'recent') liste.sort(function (a, b) { return new Date(b.date_envoi) - new Date(a.date_envoi); });
+        if (this.tri === 'nom') liste.sort(function (a, b) {
+          return SM.ui.nomComplet(a.id_etudiant).localeCompare(SM.ui.nomComplet(b.id_etudiant));
+        });
+        return liste;
+      },
+
+      compter: function (statut) {
+        return this.candidatures.filter(function (c) { return c.statut === statut; }).length;
+      },
+
+      initiales: function (c) {
+        var u = SM.ui.utilisateur(c.id_etudiant);
+        return u ? SM.ui.initiales(u.prenom, u.nom) : '?';
+      },
+
+      programmeDe: function (c) {
+        var e = SM.ui.etudiant(c.id_etudiant);
+        var p = e ? SM.ui.programme(e.id_programme) : null;
+        return (p ? p.nom : '') + (e ? ' · ' + e.matricule : '');
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'entreprise',
+    page: 'candidatures',
+    titre: 'Candidatures',
+    sousTitre: 'Examen des dossiers'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

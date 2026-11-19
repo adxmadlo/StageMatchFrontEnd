@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dossier candidat — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageCandidat()" x-init="init()">
+
+      <nav aria-label="Fil d’Ariane" class="small" style="margin-bottom:14px">
+        <a href="candidatures.html">Candidatures</a>
+        <span class="text-muted" aria-hidden="true"> / </span>
+        <span class="text-muted" x-text="candidature ? candidature.reference : 'Dossier'"></span>
+      </nav>
+
+      <template x-if="chargement">
+        <div class="stack">
+          <div class="card skeleton" style="height:140px"></div>
+          <div class="card skeleton" style="height:320px"></div>
+        </div>
+      </template>
+
+      <template x-if="!chargement && !candidature">
+        <div class="card empty">
+          <div class="empty-icon"><i data-lucide="file-question" aria-hidden="true"></i></div>
+          <p class="empty-title">Dossier introuvable</p>
+          <p class="small">Cette candidature n’existe pas ou ne concerne pas votre entreprise.</p>
+          <a class="btn btn-primary btn-sm" style="margin-top:14px" href="candidatures.html">Retour aux candidatures</a>
+        </div>
+      </template>
+
+      <template x-if="candidature">
+      <div x-show="!chargement" x-cloak>
+
+        <!-- En-tête candidat -->
+        <div class="card" style="margin-bottom:18px">
+          <div class="card-body row wrap" style="gap:16px;align-items:flex-start">
+            <span class="avatar avatar-lg" aria-hidden="true" x-text="SM.ui.initiales(etudiantUser.prenom, etudiantUser.nom)"></span>
+            <div style="flex:1;min-width:0">
+              <h1 class="page-title" style="font-size:21px" x-text="etudiantUser.prenom + ' ' + etudiantUser.nom"></h1>
+              <p class="small text-muted">
+                <span x-text="programme ? programme.nom : ''"></span> ·
+                <span x-text="niveau ? SM.label('niveau', niveau) : ''"></span> ·
+                <span class="mono" x-text="etudiant ? etudiant.matricule : ''"></span>
+              </p>
+              <p class="tiny text-muted" style="margin-top:4px">
+                Candidature <span class="mono" x-text="candidature.reference"></span> ·
+                envoyée le <span x-text="SM.ui.fmtDate(candidature.date_envoi)"></span> ·
+                <span x-text="offre ? offre.intitule : ''"></span>
+              </p>
+              <div class="row wrap" style="gap:8px;margin-top:10px">
+                <span x-html="SM.ui.badge('statut_candidature', candidature.statut)"></span>
+                <span class="badge badge-neutral" x-text="universite ? universite.nom : ''"></span>
+                <span class="badge badge-accent" x-text="candidature.score + '/100'"></span>
+                <span class="badge badge-neutral" x-show="documents.length"><i data-lucide="paperclip" aria-hidden="true"></i> <span x-text="documents.length + ' pièce(s)'"></span></span>
+              </div>
+            </div>
+            <div style="text-align:center">
+              <div x-html="SM.ui.anneau(candidature.score, 80)"></div>
+              <span class="tiny text-muted">score</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cols-2-1">
+          <div class="stack">
+
+            <!-- Profil -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Profil du candidat</h2></div>
+              <div class="card-body stack" style="gap:14px">
+                <p class="text-2" style="white-space:pre-line" x-text="etudiant && etudiant.presentation ? etudiant.presentation : 'Aucune présentation renseignée.'"></p>
+
+                <div class="cols-2" style="gap:10px">
+                  <div class="tile">
+                    <div class="tile-label">Disponibilité</div>
+                    <div class="tile-value" x-text="etudiant && etudiant.date_dispo_debut ? SM.ui.fmtDateCourt(etudiant.date_dispo_debut) + ' → ' + SM.ui.fmtDateCourt(etudiant.date_dispo_fin) : '—'"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Durée souhaitée</div>
+                    <div class="tile-value" x-text="etudiant && etudiant.duree_souhaitee ? etudiant.duree_souhaitee + ' mois' : '—'"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Modalité</div>
+                    <div class="tile-value" x-text="etudiant && etudiant.modalite ? SM.label('modalite', etudiant.modalite) : '—'"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Zones</div>
+                    <div class="tile-value" x-text="etudiant && etudiant.zones ? etudiant.zones : '—'"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="tile-label" style="margin-bottom:6px">Compétences</div>
+                  <div class="row wrap" style="gap:6px">
+                    <template x-for="c in competencesEtudiant" :key="c.id_competence">
+                      <span class="chip" :class="competenceRequise(c.id_competence) ? 'chip-ok' : ''">
+                        <i :data-lucide="competenceRequise(c.id_competence) ? 'check' : 'circle'" aria-hidden="true"></i>
+                        <span x-text="c.libelle"></span>
+                      </span>
+                    </template>
+                    <span class="tiny text-muted" x-show="competencesEtudiant.length === 0">Aucune compétence déclarée.</span>
+                  </div>
+                  <p class="help" style="margin-top:6px">Les compétences cochées font partie de celles attendues sur l’offre.</p>
+                </div>
+
+                <div class="aide">
+                  <i data-lucide="info" aria-hidden="true"></i>
+                  <div x-text="candidature.explication_score || 'Score non calculé.'"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Documents -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Pièces du dossier</h2></div>
+              <div class="card-body stack" style="gap:10px">
+                <template x-if="documents.length === 0">
+                  <p class="small text-muted">Aucune pièce déposée.</p>
+                </template>
+                <template x-for="d in documents" :key="d.id_document">
+                  <div class="doc-row">
+                    <div class="doc-icon"><i data-lucide="file-text" aria-hidden="true"></i></div>
+                    <div style="flex:1;min-width:0">
+                      <div class="strong" style="font-size:13px" x-text="SM.label('type_document', d.type)"></div>
+                      <div class="tiny text-muted mono" x-text="d.chemin_fichier.split('/').pop()"></div>
+                    </div>
+                    <span x-html="SM.ui.badge('statut_document', d.statut)"></span>
+                  </div>
+                </template>
+              </div>
+            </section>
+
+            <!-- Lettre -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Lettre de motivation</h2></div>
+              <div class="card-body">
+                <div class="lettre-apercu" style="min-height:auto" x-text="candidature.lettre || 'Aucune lettre transmise.'"></div>
+              </div>
+            </section>
+
+            <!-- Notes internes -->
+            <section class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="section-title">Notes internes</h2>
+                  <p class="tiny text-muted">Visibles uniquement par votre entreprise (RG-10).</p>
+                </div>
+                <span class="badge badge-neutral" x-text="notes.length"></span>
+              </div>
+              <div class="card-body stack" style="gap:12px">
+                <template x-if="notes.length === 0">
+                  <p class="small text-muted">Aucune note pour l’instant.</p>
+                </template>
+                <template x-for="n in notes" :key="n.id_note">
+                  <div style="padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
+                    <div class="small text-2" x-text="n.contenu"></div>
+                    <div class="tiny text-muted" style="margin-top:4px">
+                      <span x-text="SM.ui.nomComplet(n.id_auteur)"></span> · <span x-text="SM.ui.fmtDateHeure(n.date_creation)"></span>
+                    </div>
+                  </div>
+                </template>
+
+                <div class="field">
+                  <label class="label" for="note">Ajouter une note</label>
+                  <!-- [BDD] note_interne.contenu TEXT -->
+                  <textarea class="textarea" id="note" name="contenu" rows="2" x-model="nouvelleNote"
+                            placeholder="Votre impression après lecture du dossier…"></textarea>
+                  <button type="button" class="btn btn-secondary btn-sm" style="align-self:flex-start;margin-top:8px"
+                          @click="ajouterNote()" :disabled="!nouvelleNote.trim() || enregistrement">
+                    <i data-lucide="plus" aria-hidden="true"></i> Ajouter la note
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Colonne droite -->
+          <aside class="stack">
+            <!-- Décision -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Décision</h2></div>
+              <div class="card-body">
+                <div class="field">
+                  <label class="label" for="commentaire-decision">Commentaire (facultatif)</label>
+                  <textarea class="textarea" id="commentaire-decision" rows="2" x-model="commentaireDecision"
+                            maxlength="255" placeholder="Motif de la décision, visible dans l’historique…"></textarea>
+                  <p class="help">Ajouté à l’historique de la candidature (255 caractères max).</p>
+                </div>
+
+                <div class="stack" style="gap:8px;margin-top:12px">
+                  <button type="button" class="btn btn-secondary btn-block" @click="changerStatut('preselectionne')"
+                          :disabled="traitement || candidature.statut === 'preselectionne'">
+                    <i data-lucide="eye" aria-hidden="true"></i> Présélectionner
+                  </button>
+                  <button type="button" class="btn btn-success btn-block" @click="accepter()"
+                          :disabled="traitement || candidature.statut === 'accepte'">
+                    <i data-lucide="check" aria-hidden="true"></i> Accepter la candidature
+                  </button>
+                  <button type="button" class="btn btn-danger btn-block" @click="refuser()"
+                          :disabled="traitement || candidature.statut === 'refuse'">
+                    <i data-lucide="x" aria-hidden="true"></i> Refuser
+                  </button>
+                </div>
+
+                <p class="tiny text-muted" style="margin-top:10px">
+                  Accepter crée une proposition que l’étudiant devra confirmer. Un seul stage confirmé par campagne.
+                </p>
+              </div>
+            </section>
+
+            <!-- Entretien -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Entretien</h2></div>
+              <div class="card-body stack" style="gap:12px">
+                <template x-if="entretiens.length === 0">
+                  <p class="small text-muted">Aucun entretien planifié.</p>
+                </template>
+                <template x-for="e in entretiens" :key="e.id_entretien">
+                  <div class="tile">
+                    <div class="tile-value" x-text="SM.ui.fmtDateHeure(e.date_heure)"></div>
+                    <div class="small text-muted" x-text="e.lieu"></div>
+                    <div class="tiny text-muted" x-show="e.intervenants" x-text="e.intervenants"></div>
+                  </div>
+                </template>
+
+                <hr style="margin:2px 0">
+
+                <div class="field">
+                  <label class="label" for="date_heure">Date et heure</label>
+                  <input class="input" id="date_heure" name="date_heure" type="datetime-local" x-model="formEntretien.date_heure">
+                </div>
+                <div class="field">
+                  <label class="label" for="lieu">Lieu</label>
+                  <!-- [BDD] entretien.lieu VARCHAR(255) -->
+                  <input class="input" id="lieu" name="lieu" x-model="formEntretien.lieu" placeholder="Visioconférence, salle 3…">
+                </div>
+                <div class="field">
+                  <label class="label" for="intervenants">Intervenants</label>
+                  <input class="input" id="intervenants" name="intervenants" x-model="formEntretien.intervenants"
+                         placeholder="Noms des personnes présentes">
+                </div>
+                <p class="erreur" x-show="erreurEntretien" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurEntretien"></span></p>
+                <button type="button" class="btn btn-soft btn-sm" @click="planifierEntretien()" :disabled="enregistrement">
+                  <i data-lucide="calendar-plus" aria-hidden="true"></i> Planifier l’entretien
+                </button>
+              </div>
+            </section>
+
+            <!-- Historique -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Historique</h2></div>
+              <div class="card-body">
+                <div class="timeline">
+                  <template x-for="h in historique" :key="h.id_historique">
+                    <div class="tl-item" :class="h.nouveau_statut === 'accepte' ? 'ok' : (h.nouveau_statut === 'refuse' ? 'ko' : '')">
+                      <span class="tl-dot" aria-hidden="true"></span>
+                      <div class="tl-title" x-text="SM.label('statut_candidature', h.nouveau_statut)"></div>
+                      <div class="tl-meta" x-text="SM.ui.fmtDateHeure(h.date_changement)"></div>
+                      <div class="tl-meta" x-show="h.commentaire" x-text="h.commentaire"></div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+      </template>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-entreprise.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Dossier candidat (entreprise)
+     [SIDATY]
+       POST  /api/candidature/{id}/statut  -> sp_changer_statut
+             { statut, commentaire }   (id_auteur = auth()->id())
+       POST  /api/note_interne     { id_candidature, contenu }
+       POST  /api/entretien        { id_candidature, date_heure, lieu, intervenants }
+     sp_changer_statut écrit l'historique et crée choix_stage si accepté.
+     =================================================================== */
+  function pageCandidat() {
+    return {
+      chargement: true,
+      user: null,
+      entreprise: null,
+      candidature: null,
+      etudiant: null,
+      etudiantUser: {},
+      programme: null,
+      universite: null,
+      niveau: null,
+      offre: null,
+      documents: [],
+      competencesEtudiant: [],
+      competencesOffre: [],
+      notes: [],
+      entretiens: [],
+      historique: [],
+      nouvelleNote: '',
+      commentaireDecision: '',
+      traitement: false,
+      enregistrement: false,
+      erreurEntretien: '',
+      formEntretien: { date_heure: '', lieu: '', intervenants: '' },
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        this.entreprise = SM.ui.entreprise(this.user.id_entreprise);
+
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get('id');
+        if (!id) { this.chargement = false; return; }
+
+        var res = await SM.api.candidature.lire(id);
+        if (!res.ok || !res.data) { this.chargement = false; return; }
+
+        this.candidature = res.data;
+        this.offre = SM.ui.offre(this.candidature.id_offre);
+
+        /* Périmètre : la candidature doit concerner une offre de l'entreprise */
+        if (!this.offre || Number(this.offre.id_entreprise) !== Number(this.user.id_entreprise)) {
+          this.candidature = null;
+          this.chargement = false;
+          return;
+        }
+
+        this.etudiant = SM.ui.etudiant(this.candidature.id_etudiant);
+        this.etudiantUser = SM.ui.utilisateur(this.candidature.id_etudiant) || {};
+        this.programme = this.etudiant ? SM.ui.programme(this.etudiant.id_programme) : null;
+        this.universite = this.etudiant ? SM.ui.universite(this.etudiant.id_universite) : null;
+        this.niveau = SM.ui.niveauEtudiant(this.candidature.id_etudiant);
+        this.documents = SM.ui.documentsEtudiant(this.candidature.id_etudiant);
+        this.competencesEtudiant = SM.ui.competencesEtudiant(this.candidature.id_etudiant);
+        this.competencesOffre = SM.ui.competencesOffre(this.candidature.id_offre);
+
+        await this.recharger();
+        this.chargement = false;
+      },
+
+      async recharger() {
+        var idCand = this.candidature.id_candidature;
+        var res = await Promise.all([
+          SM.api.note_interne.lister({ id_candidature: idCand }),
+          SM.api.entretien.lister({ id_candidature: idCand }),
+          SM.api.historique_candidature.lister({ id_candidature: idCand })
+        ]);
+        this.notes = (res[0].data || []).sort(function (a, b) { return new Date(b.date_creation) - new Date(a.date_creation); });
+        this.entretiens = (res[1].data || []).sort(function (a, b) { return new Date(a.date_heure) - new Date(b.date_heure); });
+        this.historique = (res[2].data || []).sort(function (a, b) { return new Date(a.date_changement) - new Date(b.date_changement); });
+      },
+
+      competenceRequise: function (id) {
+        return this.competencesOffre.some(function (c) { return Number(c.id_competence) === Number(id); });
+      },
+
+      async changerStatut(statut, messageConfirmation) {
+        if (messageConfirmation) {
+          var ok = await SM.ui.confirmer(messageConfirmation);
+          if (!ok) return;
+        }
+
+        this.traitement = true;
+        /* [SIDATY] POST /api/candidature/{id}/statut -> sp_changer_statut */
+        var res = await SM.api.changerStatut(this.candidature.id_candidature, {
+          statut: statut,
+          commentaire: this.commentaireDecision || null
+        });
+        this.traitement = false;
+
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        this.candidature.statut = statut;
+        this.commentaireDecision = '';
+        await this.recharger();
+        SM.ui.toast(res.message, 'success');
+      },
+
+      accepter() {
+        return this.changerStatut('accepte', {
+          titre: 'Accepter cette candidature ?',
+          message: '<p>Une proposition sera envoyée à <strong>' + this.etudiantUser.prenom + ' ' + this.etudiantUser.nom + '</strong>.</p>'
+            + '<p style="margin-top:8px">Elle devra la confirmer pour que la convention soit préparée. Un seul stage confirmé par campagne.</p>',
+          confirmer: 'Accepter'
+        });
+      },
+
+      refuser() {
+        return this.changerStatut('refuse', {
+          titre: 'Refuser cette candidature ?',
+          message: '<p>La candidature de <strong>' + this.etudiantUser.prenom + ' ' + this.etudiantUser.nom + '</strong> sera refusée.</p>'
+            + '<p style="margin-top:8px">L’étudiant est notifié et la décision reste dans l’historique.</p>',
+          confirmer: 'Refuser',
+          danger: true
+        });
+      },
+
+      async ajouterNote() {
+        var texte = String(this.nouvelleNote || '').trim();
+        if (!texte) return;
+        this.enregistrement = true;
+        /* [SIDATY] POST /api/note_interne */
+        var res = await SM.api.ajouterNoteInterne({
+          id_candidature: this.candidature.id_candidature,
+          contenu: texte
+        });
+        this.enregistrement = false;
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        this.nouvelleNote = '';
+        await this.recharger();
+        SM.ui.toast('Note ajoutée.', 'success');
+      },
+
+      async planifierEntretien() {
+        this.erreurEntretien = '';
+        if (!this.formEntretien.date_heure) { this.erreurEntretien = 'La date et l’heure sont obligatoires.'; return; }
+        if (!String(this.formEntretien.lieu || '').trim()) { this.erreurEntretien = 'Le lieu est obligatoire.'; return; }
+        if (!String(this.formEntretien.intervenants || '').trim()) { this.erreurEntretien = 'Indiquez au moins un intervenant.'; return; }
+
+        this.enregistrement = true;
+        /* [SIDATY] POST /api/entretien — l'étudiant reçoit une notification */
+        var res = await SM.api.planifierEntretien({
+          id_candidature: this.candidature.id_candidature,
+          date_heure: String(this.formEntretien.date_heure).replace('T', ' ') + ':00',
+          lieu: this.formEntretien.lieu,
+          intervenants: this.formEntretien.intervenants
+        });
+        this.enregistrement = false;
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+
+        this.formEntretien = { date_heure: '', lieu: '', intervenants: '' };
+        await this.recharger();
+        SM.ui.toast('Entretien planifié, l’étudiant est notifié.', 'success');
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'entreprise',
+    page: 'candidatures',
+    titre: 'Dossier candidat',
+    sousTitre: 'Notes, entretien et décision'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

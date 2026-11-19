@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stages et conventions — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageStages()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Stages et conventions</h1>
+          <p class="page-subtitle">Suivez les choix confirmés par les étudiants et l’avancement des conventions de stage.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="window.print()">
+          <i data-lucide="printer" aria-hidden="true"></i> Imprimer
+        </button>
+      </div>
+
+      <div class="cols-4" style="margin-bottom:18px">
+        <div class="card kpi">
+          <div class="kpi-icon"><i data-lucide="building-2" aria-hidden="true"></i></div>
+          <div><div class="kpi-value" x-text="confirmes"></div><div class="kpi-label">Stages confirmés</div></div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--info-soft);color:var(--info)"><i data-lucide="file-clock" aria-hidden="true"></i></div>
+          <div><div class="kpi-value" x-text="aPreparer"></div><div class="kpi-label">Conventions à préparer</div></div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--success-soft);color:var(--success)"><i data-lucide="file-check-2" aria-hidden="true"></i></div>
+          <div><div class="kpi-value" x-text="signees"></div><div class="kpi-label">Conventions signées</div></div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning)"><i data-lucide="hourglass" aria-hidden="true"></i></div>
+          <div><div class="kpi-value" x-text="enAttente"></div><div class="kpi-label">Choix en attente</div></div>
+        </div>
+      </div>
+
+      <section class="card" style="margin-bottom:18px">
+        <div class="card-body row wrap" style="gap:12px">
+          <div class="field" style="min-width:190px">
+            <label class="label" for="filtre-choix">Statut du choix</label>
+            <select class="select" id="filtre-choix" x-model="filtreChoix">
+              <option value="">Tous</option>
+              <template x-for="s in statutsChoix" :key="s.value">
+                <option :value="s.value" x-text="s.label"></option>
+              </template>
+            </select>
+          </div>
+          <div class="field" style="min-width:190px">
+            <label class="label" for="filtre-conv">Statut convention</label>
+            <select class="select" id="filtre-conv" x-model="filtreConvention">
+              <option value="">Toutes</option>
+              <template x-for="s in statutsConvention" :key="s.value">
+                <option :value="s.value" x-text="s.label"></option>
+              </template>
+            </select>
+          </div>
+          <div class="field" style="flex:1;min-width:230px">
+            <label class="label" for="recherche">Recherche</label>
+            <input class="input" id="recherche" type="search" placeholder="Étudiant, entreprise, offre…" x-model="recherche">
+          </div>
+          <div class="field" style="align-self:flex-end">
+            <button type="button" class="btn btn-secondary" @click="reinitialiser()">Réinitialiser</button>
+          </div>
+        </div>
+      </section>
+
+      <template x-if="chargement">
+        <div class="card skeleton" style="height:280px"></div>
+      </template>
+
+      <div class="card" x-show="!chargement" x-cloak>
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Choix de stage et conventions</caption>
+            <thead>
+              <tr>
+                <th scope="col">Étudiant</th>
+                <th scope="col">Stage</th>
+                <th scope="col">Choix</th>
+                <th scope="col">Convention</th>
+                <th scope="col">Dates du stage</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-if="resultats.length === 0">
+                <tr><td colspan="6">
+                  <div class="empty">
+                    <div class="empty-icon"><i data-lucide="file-check-2" aria-hidden="true"></i></div>
+                    <p class="empty-title">Aucun stage</p>
+                    <p class="small">Les choix apparaissent dès qu’une entreprise accepte une candidature.</p>
+                  </div>
+                </td></tr>
+              </template>
+
+              <template x-for="l in resultats" :key="l.id_choix">
+                <tr>
+                  <td style="min-width:180px">
+                    <div class="strong" style="font-size:13px" x-text="SM.ui.nomComplet(l.id_etudiant)"></div>
+                    <div class="tiny text-muted" x-text="matricule(l.id_etudiant)"></div>
+                  </td>
+                  <td style="min-width:200px">
+                    <div class="small" x-text="l.offre ? l.offre.intitule : '—'"></div>
+                    <div class="tiny text-muted" x-text="l.entreprise ? l.entreprise.nom : ''"></div>
+                  </td>
+                  <td>
+                    <span x-html="SM.ui.badge('statut_choix', l.statut)"></span>
+                    <div class="tiny text-muted" x-show="l.date_decision" x-text="SM.ui.fmtDateCourt(l.date_decision)"></div>
+                  </td>
+                  <td>
+                    <span x-html="SM.ui.badge('statut_convention', l.convention ? l.convention.statut : 'non_preparee')"></span>
+                    <div class="tiny text-muted" x-show="l.convention && l.convention.date_signature"
+                         x-text="l.convention && l.convention.date_signature ? 'signée le ' + SM.ui.fmtDateCourt(l.convention.date_signature) : ''"></div>
+                  </td>
+                  <td class="small">
+                    <div x-text="datesStage(l)"></div>
+                  </td>
+                  <td>
+                    <div class="row" style="justify-content:flex-end">
+                      <button type="button" class="btn btn-secondary btn-sm" @click="ouvrirConvention(l)"
+                              :disabled="l.statut !== 'confirme'">
+                        <i data-lucide="file-edit" aria-hidden="true"></i> Convention
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="aide" style="margin-top:16px">
+        <i data-lucide="info" aria-hidden="true"></i>
+        <div>La convention est créée automatiquement en « à préparer » par <span class="mono">sp_confirmer_choix</span>, avec les dates de l’offre. Vous ajustez ensuite le statut et les dates réelles.</div>
+      </div>
+
+      <!-- Dialogue convention -->
+      <dialog class="dialog" x-ref="dlgConvention">
+        <div class="dialog-head">
+          <h2 class="dialog-title">Convention de stage</h2>
+          <p class="small text-muted" style="margin-top:4px" x-text="ligneActive ? SM.ui.nomComplet(ligneActive.id_etudiant) + ' — ' + (ligneActive.entreprise ? ligneActive.entreprise.nom : '') : ''"></p>
+        </div>
+        <div class="dialog-body">
+          <form @submit.prevent="enregistrerConvention()" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="conv-statut">Statut <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] convention.statut : non_preparee | a_preparer | signee -->
+                <select class="select" id="conv-statut" name="statut" x-model="formConvention.statut">
+                  <template x-for="s in statutsConvention" :key="s.value">
+                    <option :value="s.value" x-text="s.label"></option>
+                  </template>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label" for="conv-signature">Date de signature</label>
+                <input class="input" id="conv-signature" name="date_signature" type="date" x-model="formConvention.date_signature">
+                <p class="erreur" x-show="erreursConvention.date_signature" x-cloak x-text="erreursConvention.date_signature"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="conv-debut">Début du stage</label>
+                <input class="input" id="conv-debut" name="date_debut_stage" type="date" x-model="formConvention.date_debut_stage">
+              </div>
+              <div class="field">
+                <label class="label" for="conv-fin">Fin du stage</label>
+                <input class="input" id="conv-fin" name="date_fin_stage" type="date" x-model="formConvention.date_fin_stage">
+                <p class="erreur" x-show="erreursConvention.date_fin_stage" x-cloak x-text="erreursConvention.date_fin_stage"></p>
+              </div>
+            </div>
+            <p class="help" style="margin-top:12px">
+              [BDD] convention : id_choix, statut, date_signature, date_debut_stage, date_fin_stage.
+              CHECK ck_convention_dates : la fin ne précède jamais le début.
+            </p>
+          </form>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn btn-secondary" @click="$refs.dlgConvention.close()">Annuler</button>
+          <button type="button" class="btn btn-primary" @click="enregistrerConvention()"
+                  :class="enregistrement && 'is-loading'" :disabled="enregistrement">Enregistrer</button>
+        </div>
+      </dialog>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-admin.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Suivi des stages et conventions
+     [SIDATY]
+       GET   /api/choix_stage       (jointure étudiant / candidature / offre / entreprise)
+       POST  /api/convention        { id_choix, statut, date_signature, ... }
+       PATCH /api/convention/{id}   idem
+     La convention existe déjà en 'a_preparer' dès la confirmation du choix.
+     =================================================================== */
+  function pageStages() {
+    return {
+      chargement: true,
+      choix: [],
+      conventions: [],
+      filtreChoix: '',
+      filtreConvention: '',
+      recherche: '',
+      ligneActive: null,
+      formConvention: { statut: 'a_preparer', date_signature: '', date_debut_stage: '', date_fin_stage: '' },
+      erreursConvention: {},
+      enregistrement: false,
+
+      async init() {
+        var res = await Promise.all([
+          SM.api.choix_stage.lister(),
+          SM.api.convention.lister()
+        ]);
+        this.choix = res[0].data || [];
+        this.conventions = res[1].data || [];
+        this.chargement = false;
+      },
+
+      get statutsChoix() { return SM.options('statut_choix'); },
+      get statutsConvention() { return SM.options('statut_convention'); },
+
+      get lignes() {
+        var conventions = this.conventions;
+        return this.choix.map(function (ch) {
+          var cand = SM.ui.candidature(ch.id_candidature);
+          var offre = cand ? SM.ui.offre(cand.id_offre) : null;
+          var entreprise = offre ? SM.ui.entreprise(offre.id_entreprise) : null;
+          var convention = conventions.find(function (cv) { return Number(cv.id_choix) === Number(ch.id_choix); }) || null;
+          return {
+            id_choix: ch.id_choix, statut: ch.statut, date_decision: ch.date_decision,
+            id_etudiant: ch.id_etudiant, id_campagne: ch.id_campagne,
+            candidature: cand, offre: offre, entreprise: entreprise, convention: convention
+          };
+        });
+      },
+
+      get resultats() {
+        var moi = this;
+        var q = String(this.recherche || '').toLowerCase().trim();
+        return this.lignes.filter(function (l) {
+          if (moi.filtreChoix && l.statut !== moi.filtreChoix) return false;
+          var statutConv = l.convention ? l.convention.statut : 'non_preparee';
+          if (moi.filtreConvention && statutConv !== moi.filtreConvention) return false;
+          if (q) {
+            var texte = (SM.ui.nomComplet(l.id_etudiant) + ' ' + (l.entreprise ? l.entreprise.nom : '') + ' ' + (l.offre ? l.offre.intitule : '')).toLowerCase();
+            if (texte.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      },
+
+      get confirmes() { return this.choix.filter(function (c) { return c.statut === 'confirme'; }).length; },
+      get enAttente() { return this.choix.filter(function (c) { return c.statut === 'en_attente'; }).length; },
+      get signees() { return this.conventions.filter(function (c) { return c.statut === 'signee'; }).length; },
+      get aPreparer() { return this.conventions.filter(function (c) { return c.statut === 'a_preparer'; }).length; },
+
+      matricule: function (idEtudiant) {
+        var e = SM.ui.etudiant(idEtudiant);
+        return e ? e.matricule : '';
+      },
+
+      datesStage: function (l) {
+        if (l.convention && l.convention.date_debut_stage) {
+          return SM.ui.fmtDateCourt(l.convention.date_debut_stage) + ' → ' + SM.ui.fmtDateCourt(l.convention.date_fin_stage);
+        }
+        if (l.offre) return SM.ui.fmtDateCourt(l.offre.date_debut) + ' → ' + SM.ui.fmtDateCourt(l.offre.date_fin);
+        return '—';
+      },
+
+      reinitialiser: function () {
+        this.filtreChoix = '';
+        this.filtreConvention = '';
+        this.recherche = '';
+      },
+
+      ouvrirConvention: function (l) {
+        this.ligneActive = l;
+        this.erreursConvention = {};
+        var base = l.convention || {
+          statut: 'a_preparer', date_signature: '',
+          date_debut_stage: l.offre ? l.offre.date_debut : '',
+          date_fin_stage: l.offre ? l.offre.date_fin : ''
+        };
+        this.formConvention = {
+          statut: base.statut || 'a_preparer',
+          date_signature: base.date_signature || '',
+          date_debut_stage: base.date_debut_stage || '',
+          date_fin_stage: base.date_fin_stage || ''
+        };
+        this.$refs.dlgConvention.showModal();
+      },
+
+      async enregistrerConvention() {
+        this.erreursConvention = {};
+        if (this.formConvention.date_debut_stage && this.formConvention.date_fin_stage) {
+          var err = SM.valid.dateApres(this.formConvention.date_fin_stage, this.formConvention.date_debut_stage, 'La date de fin', 'la date de début');
+          if (err) this.erreursConvention.date_fin_stage = err;
+        }
+        if (this.formConvention.statut === 'signee' && !this.formConvention.date_signature) {
+          this.erreursConvention.date_signature = 'La date de signature est obligatoire pour une convention signée.';
+        }
+        if (!SM.valid.estValide(this.erreursConvention)) return;
+
+        this.enregistrement = true;
+        var payload = {
+          statut: this.formConvention.statut,
+          date_signature: this.formConvention.date_signature || null,
+          date_debut_stage: this.formConvention.date_debut_stage || null,
+          date_fin_stage: this.formConvention.date_fin_stage || null
+        };
+
+        var res;
+        if (this.ligneActive.convention) {
+          /* [SIDATY] PATCH /api/convention/{id} */
+          res = await SM.api.convention.modifier(this.ligneActive.convention.id_convention, payload);
+        } else {
+          /* [SIDATY] POST /api/convention (id_choix obligatoire, UNIQUE) */
+          payload.id_choix = this.ligneActive.id_choix;
+          res = await SM.api.convention.creer(payload);
+        }
+        this.enregistrement = false;
+
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+
+        var resConvs = await SM.api.convention.lister();
+        this.conventions = resConvs.data || [];
+        this.$refs.dlgConvention.close();
+        SM.ui.toast('Convention mise à jour.', 'success');
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'administrateur',
+    page: 'stages',
+    titre: 'Stages et conventions',
+    sousTitre: 'Suivi administratif'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

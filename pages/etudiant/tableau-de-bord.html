@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageEtudiantBord()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" x-text="'Bonjour ' + (user ? user.prenom : '')"></h1>
+          <p class="page-subtitle">Voici l’état de votre recherche de stage pour la campagne janvier – juin 2027.</p>
+        </div>
+        <div class="row wrap">
+          <a class="btn btn-secondary" href="profil.html"><i data-lucide="user-circle" aria-hidden="true"></i> Compléter mon profil</a>
+          <a class="btn btn-primary" href="offres.html"><i data-lucide="briefcase" aria-hidden="true"></i> Voir les offres</a>
+        </div>
+      </div>
+
+      <!-- [SIDATY] Tous ces compteurs se calculent depuis tes endpoints GET.
+           Aucun chiffre n'est inventé : tout vient de SM.db (mock) ou de l'API. -->
+      <div class="cols-4" style="margin-bottom:18px">
+        <div class="card kpi">
+          <div class="kpi-icon"><i data-lucide="gauge" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="(etudiant ? etudiant.taux_completude : 0) + '%'"></div>
+            <div class="kpi-label">Profil complété</div>
+            <div class="progress" style="margin-top:8px;width:110px">
+              <span :style="'width:' + (etudiant ? etudiant.taux_completude : 0) + '%'"></span>
+            </div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon"><i data-lucide="file-text" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="candidatures.length"></div>
+            <div class="kpi-label">Candidatures envoyées</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="enAttente + ' en attente de réponse'"></div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--success-soft);color:var(--success)"><i data-lucide="badge-check" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="propositions.length"></div>
+            <div class="kpi-label">Propositions reçues</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="propositions.length ? 'À confirmer dans Mon stage' : 'Aucune pour l’instant'"></div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning)"><i data-lucide="calendar-clock" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="offresOuvertes.length"></div>
+            <div class="kpi-label">Offres ouvertes</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="prochaineEcheance"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols-2-1">
+
+        <div class="stack">
+
+          <!-- Offres recommandées -->
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="section-title">Offres recommandées pour vous</h2>
+                <p class="tiny text-muted">Classées par score de correspondance — indicatif, jamais automatique.</p>
+              </div>
+              <a class="btn btn-ghost btn-sm" href="offres.html">Tout voir <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="chargement">
+                <div class="stack" style="padding:16px">
+                  <div class="skeleton skeleton-card"></div>
+                  <div class="skeleton skeleton-card"></div>
+                </div>
+              </template>
+
+              <template x-if="!chargement && recommandees.length === 0">
+                <div class="empty">
+                  <div class="empty-icon"><i data-lucide="briefcase" aria-hidden="true"></i></div>
+                  <p class="empty-title">Aucune offre ouverte</p>
+                  <p class="small">Revenez quand la campagne sera lancée.</p>
+                </div>
+              </template>
+
+              <template x-for="o in recommandees" :key="o.id_offre">
+                <div class="offre-card" style="border-bottom:1px solid var(--border)">
+                  <div style="min-width:0">
+                    <div class="row wrap" style="gap:8px;margin-bottom:6px">
+                      <span class="badge badge-neutral" x-text="SM.ui.entreprise(o.id_entreprise).nom"></span>
+                      <span class="badge badge-accent" x-text="o.reference"></span>
+                      <span class="tiny text-muted" x-text="SM.label('modalite', o.modalite) + ' · ' + SM.label('niveau', o.niveau)"></span>
+                    </div>
+                    <h3><a :href="'offre.html?id=' + o.id_offre" x-text="o.intitule"></a></h3>
+                    <p class="small text-muted" style="margin-top:4px">
+                      <span x-text="o.duree_mois + ' mois'"></span> ·
+                      <span x-text="SM.ui.fmtDate(o.date_debut) + ' → ' + SM.ui.fmtDate(o.date_fin)"></span>
+                    </p>
+                    <div class="row wrap" style="gap:6px;margin-top:10px">
+                      <template x-for="c in SM.ui.competencesOffre(o.id_offre)" :key="c.id_competence">
+                        <span class="chip" x-text="c.libelle"></span>
+                      </template>
+                    </div>
+                  </div>
+                  <div style="text-align:center">
+                    <div x-html="SM.ui.anneau(o.score, 62)"></div>
+                    <a class="btn btn-soft btn-sm" style="margin-top:10px" :href="'offre.html?id=' + o.id_offre">Voir</a>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <!-- Candidatures récentes -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Mes candidatures récentes</h2>
+              <a class="btn btn-ghost btn-sm" href="candidatures.html">Tout voir <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="!chargement && candidaturesRecentes.length === 0">
+                <div class="empty">
+                  <div class="empty-icon"><i data-lucide="file-text" aria-hidden="true"></i></div>
+                  <p class="empty-title">Aucune candidature pour l’instant</p>
+                  <p class="small">Parcourez les offres et envoyez votre première candidature.</p>
+                  <a class="btn btn-primary btn-sm" style="margin-top:12px" href="offres.html">Voir les offres</a>
+                </div>
+              </template>
+
+              <template x-for="c in candidaturesRecentes" :key="c.id_candidature">
+                <div class="row" style="padding:13px 18px;border-bottom:1px solid var(--border);gap:12px">
+                  <div style="min-width:0;flex:1">
+                    <div class="strong" style="font-size:13.5px" x-text="SM.ui.offre(c.id_offre).intitule"></div>
+                    <div class="tiny text-muted">
+                      <span x-text="SM.ui.entreprise(SM.ui.offre(c.id_offre).id_entreprise).nom"></span> ·
+                      <span x-text="'envoyée le ' + SM.ui.fmtDateCourt(c.date_envoi)"></span> ·
+                      <span x-text="c.reference"></span>
+                    </div>
+                  </div>
+                  <span x-html="SM.ui.badge('statut_candidature', c.statut)"></span>
+                  <span class="badge badge-neutral" x-text="c.score + '/100'"></span>
+                </div>
+              </template>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+
+          <!-- Complétude -->
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Compléter mon dossier</h2></div>
+            <div class="card-body">
+              <div class="row" style="gap:16px;margin-bottom:14px">
+                <div x-html="SM.ui.anneau(etudiant ? etudiant.taux_completude : 0, 74)"></div>
+                <div>
+                  <div class="strong" x-text="criteresFaits + ' critères sur 7'"></div>
+                  <p class="tiny text-muted">Un dossier complet est plus visible pour les entreprises.</p>
+                  <span class="badge" :class="SM.ui.badgeClasse(etudiant ? etudiant.etat_revue : 'a_valider')"
+                        x-html="SM.ui.icone(SM.ui.badgeIcone(etudiant ? etudiant.etat_revue : 'a_valider')) + SM.label('etat_revue', etudiant ? etudiant.etat_revue : 'a_valider')"></span>
+                </div>
+              </div>
+
+              <div class="stack" style="gap:9px">
+                <template x-for="c in criteres" :key="c.cle">
+                  <div class="row" style="gap:9px;font-size:12.5px;color:var(--text-2)">
+                    <span class="puce" :class="c.fait ? 'puce-ok' : ''" aria-hidden="true"></span>
+                    <span :style="c.fait ? '' : 'color:var(--muted)'" x-text="c.label"></span>
+                    <a x-show="!c.fait" href="profil.html" class="tiny" style="margin-left:auto">Compléter</a>
+                  </div>
+                </template>
+              </div>
+
+              <a class="btn btn-soft btn-block" style="margin-top:14px" href="profil.html">Ouvrir mon profil</a>
+            </div>
+          </section>
+
+          <!-- Échéances -->
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Échéances proches</h2></div>
+            <div class="card-body" style="padding:0">
+              <template x-if="echeances.length === 0">
+                <p class="small text-muted" style="padding:16px">Aucune date limite dans les prochains jours.</p>
+              </template>
+              <template x-for="o in echeances" :key="o.id_offre">
+                <a :href="'offre.html?id=' + o.id_offre" class="notif-item" style="text-decoration:none;color:inherit">
+                  <i data-lucide="alarm-clock" aria-hidden="true"></i>
+                  <span style="flex:1">
+                    <span class="strong" style="display:block;font-size:12.5px" x-text="o.intitule"></span>
+                    <span class="tiny text-muted" x-text="'Clôture le ' + SM.ui.fmtDate(o.date_limite)"></span>
+                  </span>
+                  <span class="badge badge-warning" x-text="joursRestants(o.date_limite) + ' j'"></span>
+                </a>
+              </template>
+            </div>
+          </section>
+
+          <!-- Notifications -->
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Notifications</h2></div>
+            <div class="card-body" style="padding:0">
+              <template x-if="notifications.length === 0">
+                <p class="small text-muted" style="padding:16px">Rien de neuf.</p>
+              </template>
+              <template x-for="n in notifications" :key="n.id_notification">
+                <div class="notif-item">
+                  <span class="dot" x-show="!n.lu" x-cloak></span>
+                  <span>
+                    <span style="display:block" x-text="n.evenement"></span>
+                    <span class="tiny text-muted" x-text="SM.ui.depuis(n.date_creation)"></span>
+                  </span>
+                </div>
+              </template>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-etudiant.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Tableau de bord étudiant
+     [SIDATY] Les données viennent de :
+       GET /api/etudiant/{id}
+       GET /api/offre?etat=publie
+       GET /api/candidature?id_etudiant={id}
+       GET /api/choix_stage?id_etudiant={id}
+       GET /api/notification?id_user={id}
+     Le score de chaque offre est calculé par sp_calculer_score (ou son
+     équivalent de lecture). Aucune écriture ici.
+     =================================================================== */
+  function pageEtudiantBord() {
+    return {
+      chargement: true,
+      user: null,
+      etudiant: null,
+      offres: [],
+      candidatures: [],
+      choix: [],
+      notifications: [],
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        var id = this.user.id_user;
+
+        var resultats = await Promise.all([
+          SM.api.etudiant.lire(id),
+          SM.api.offre.lister({ etat: 'publie' }),
+          SM.api.candidature.lister({ id_etudiant: id }),
+          SM.api.choix_stage.lister({ id_etudiant: id }),
+          SM.api.notification.lister({ id_user: id })
+        ]);
+
+        this.etudiant = resultats[0].data;
+        this.candidatures = resultats[2].data || [];
+        this.choix = resultats[3].data || [];
+        this.notifications = (resultats[4].data || [])
+          .sort(function (a, b) { return new Date(b.date_creation) - new Date(a.date_creation); })
+          .slice(0, 4);
+
+        /* On ne garde que les offres encore ouvertes (date limite à venir). */
+        var limite = new Date().toISOString().slice(0, 10);
+        var ouvertes = (resultats[1].data || []).filter(function (o) { return o.date_limite >= limite; });
+
+        /* Score d'aperçu pour chaque offre ouverte */
+        this.offres = await Promise.all(ouvertes.map(async function (o) {
+          var score = await SM.api.calculerScore({ id_etudiant: id, id_offre: o.id_offre });
+          return Object.assign({}, o, { score: score.ok ? score.data.score : 0 });
+        }));
+
+        this.chargement = false;
+      },
+
+      get offresOuvertes() { return this.offres; },
+      get candidaturesRecentes() {
+        return this.candidatures.slice().sort(function (a, b) { return new Date(b.date_envoi) - new Date(a.date_envoi); }).slice(0, 4);
+      },
+      get enAttente() { return this.candidatures.filter(function (c) { return c.statut === 'en_attente'; }).length; },
+      get propositions() { return this.choix.filter(function (c) { return c.statut === 'en_attente' || c.statut === 'confirme'; }); },
+      get recommandees() { return this.offres.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 3); },
+
+      get echeances() {
+        return this.offres.slice().sort(function (a, b) { return new Date(a.date_limite) - new Date(b.date_limite); }).slice(0, 3);
+      },
+
+      get prochaineEcheance() {
+        if (!this.echeances.length) return '';
+        return 'Clôture le ' + SM.ui.fmtDateCourt(this.echeances[0].date_limite);
+      },
+
+      joursRestants: function (date) {
+        var diff = new Date(date) - new Date();
+        return Math.max(0, Math.ceil(diff / 86400000));
+      },
+
+      get criteres() { return SM.ui.criteresCompletude(this.etudiant); },
+
+      get criteresFaits() { return this.criteres.filter(function (c) { return c.fait; }).length; }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'etudiant',
+    page: 'tableau-de-bord',
+    titre: 'Tableau de bord',
+    sousTitre: 'Campagne janvier – juin 2027'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

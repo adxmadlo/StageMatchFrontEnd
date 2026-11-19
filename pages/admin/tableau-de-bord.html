@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vue d’ensemble — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageAdminBord()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Vue d’ensemble</h1>
+          <p class="page-subtitle">Campagne <span x-text="campagne ? campagne.libelle : ''"></span> — suivi des comptes, des offres et des conventions.</p>
+        </div>
+        <div class="row wrap">
+          <a class="btn btn-secondary" href="stages.html">Suivi des stages</a>
+          <a class="btn btn-primary" href="utilisateurs.html"><i data-lucide="user-plus" aria-hidden="true"></i> Inviter un compte</a>
+        </div>
+      </div>
+
+      <div class="cols-4" style="margin-bottom:18px">
+        <div class="card kpi">
+          <div class="kpi-icon"><i data-lucide="users" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="comptesActifs"></div>
+            <div class="kpi-label">Comptes actifs</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="utilisateurs.length + ' comptes au total'"></div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--info-soft);color:var(--info)"><i data-lucide="briefcase" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="offresPubliees"></div>
+            <div class="kpi-label">Offres publiées</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="candidatures.length + ' candidatures reçues'"></div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning)"><i data-lucide="file-check-2" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="choixConfirmes"></div>
+            <div class="kpi-label">Stages confirmés</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="conventionsAPreparer + ' convention(s) à préparer'"></div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--success-soft);color:var(--success)"><i data-lucide="file-signature" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="conventionsSignees"></div>
+            <div class="kpi-label">Conventions signées</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="'sur ' + conventions.length + ' convention(s)'"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols-2-1">
+        <div class="stack">
+
+          <!-- Étudiants par université -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Étudiants par université</h2>
+              <a class="btn btn-ghost btn-sm" href="referentiels.html">Référentiels <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="card-body">
+              <div class="bar-chart" role="img" aria-label="Nombre d’étudiants inscrits par université">
+                <template x-for="u in universites" :key="u.id_universite">
+                  <div class="bar" :class="compterEtudiants(u.id_universite) > 0 ? 'actif' : ''">
+                    <span class="tiny strong" x-text="compterEtudiants(u.id_universite)"></span>
+                    <i :style="'height:' + hauteurEtudiants(u.id_universite) + '%'"></i>
+                    <span class="bar-label" x-text="u.sigle"></span>
+                  </div>
+                </template>
+              </div>
+              <p class="help" style="margin-top:10px">Répartition des <span x-text="etudiants.length"></span> étudiants inscrits sur la plateforme.</p>
+            </div>
+          </section>
+
+          <!-- Activité récente -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Activité récente</h2>
+              <span class="tiny text-muted">Derniers changements de statut</span>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="activite.length === 0">
+                <p class="small text-muted" style="padding:16px">Aucune activité enregistrée.</p>
+              </template>
+              <template x-for="h in activite" :key="h.id_historique">
+                <div class="row" style="padding:11px 18px;border-bottom:1px solid var(--border);gap:10px">
+                  <span class="avatar" aria-hidden="true" x-text="initialesHistorique(h)"></span>
+                  <div style="min-width:0;flex:1">
+                    <div class="small">
+                      <strong x-text="auteurHistorique(h)"></strong>
+                      <span x-text="' a passé une candidature en « ' + SM.label('statut_candidature', h.nouveau_statut) + ' »'"></span>
+                    </div>
+                    <div class="tiny text-muted" x-text="referenceCandidature(h.id_candidature)"></div>
+                  </div>
+                  <span x-html="SM.ui.badge('statut_candidature', h.nouveau_statut)"></span>
+                  <span class="tiny text-muted" x-text="SM.ui.depuis(h.date_changement)"></span>
+                </div>
+              </template>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+
+          <!-- Alertes accords -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Accords à surveiller</h2>
+              <span class="badge badge-warning" x-text="accordsSensibles.length"></span>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="accordsSensibles.length === 0">
+                <p class="small text-muted" style="padding:16px">Tous les accords sont à jour.</p>
+              </template>
+              <template x-for="a in accordsSensibles" :key="a.id_accord">
+                <div class="notif-item">
+                  <i data-lucide="file-warning" aria-hidden="true"></i>
+                  <span style="flex:1">
+                    <span class="strong" style="display:block;font-size:12.5px">
+                      <span x-text="SM.ui.entreprise(a.id_entreprise).nom"></span> ×
+                      <span x-text="SM.ui.universite(a.id_universite).sigle"></span>
+                    </span>
+                    <span class="tiny text-muted" x-text="a.date_echeance ? 'Échéance ' + SM.ui.fmtDateCourt(a.date_echeance) : 'Sans échéance'"></span>
+                  </span>
+                  <span x-html="SM.ui.badge('etat_accord', a.etat)"></span>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <!-- Invitations -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Invitations en attente</h2>
+              <a class="btn btn-ghost btn-sm" href="utilisateurs.html">Gérer</a>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="invitationsEnAttente.length === 0">
+                <p class="small text-muted" style="padding:16px">Aucune invitation en attente.</p>
+              </template>
+              <template x-for="i in invitationsEnAttente" :key="i.id_invitation">
+                <div class="notif-item">
+                  <span class="dot"></span>
+                  <span style="flex:1">
+                    <span class="strong" style="display:block;font-size:12.5px" x-text="SM.ui.nomComplet(i.id_user)"></span>
+                    <span class="tiny text-muted" x-text="'Expire le ' + SM.ui.fmtDateCourt(i.date_expiration)"></span>
+                  </span>
+                  <span class="badge badge-warning">En attente</span>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-body">
+              <h3 class="section-title" style="margin-bottom:8px">Campagne en cours</h3>
+              <p class="small text-muted" x-text="campagne ? 'Du ' + SM.ui.fmtDate(campagne.date_debut) + ' au ' + SM.ui.fmtDate(campagne.date_fin) : ''"></p>
+              <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+                <span class="badge badge-neutral" x-text="universites.length + ' universités'"></span>
+                <span class="badge badge-neutral" x-text="entreprises.length + ' entreprises'"></span>
+                <span class="badge badge-neutral" x-text="offres.length + ' offres'"></span>
+              </div>
+              <a class="btn btn-secondary btn-sm btn-block" style="margin-top:12px" href="referentiels.html">Ouvrir les référentiels</a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-admin.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Vue d'ensemble administrateur
+     [SIDATY] Tout est en lecture. Les compteurs viennent de requêtes
+     agrégées (COUNT) côté Laravel, pas du front en production.
+     =================================================================== */
+  function pageAdminBord() {
+    return {
+      chargement: true,
+      utilisateurs: [],
+      etudiants: [],
+      offres: [],
+      candidatures: [],
+      choix: [],
+      conventions: [],
+      accords: [],
+      invitations: [],
+      universites: [],
+      entreprises: [],
+      historique: [],
+      campagne: null,
+
+      async init() {
+        var res = await Promise.all([
+          SM.api.utilisateur.lister(),
+          SM.api.etudiant.lister(),
+          SM.api.offre.lister(),
+          SM.api.candidature.lister(),
+          SM.api.choix_stage.lister(),
+          SM.api.convention.lister(),
+          SM.api.accord.lister(),
+          SM.api.invitation.lister()
+        ]);
+        this.utilisateurs = res[0].data || [];
+        this.etudiants = res[1].data || [];
+        this.offres = res[2].data || [];
+        this.candidatures = res[3].data || [];
+        this.choix = res[4].data || [];
+        this.conventions = res[5].data || [];
+        this.accords = res[6].data || [];
+        this.invitations = res[7].data || [];
+        this.universites = (SM.db.universite || []).slice();
+        this.entreprises = (SM.db.entreprise || []).slice();
+        this.campagne = SM.ui.campagne(1);
+
+        var resH = await SM.api.historique_candidature.lister();
+        this.historique = (resH.data || []).slice().sort(function (a, b) {
+          return new Date(b.date_changement) - new Date(a.date_changement);
+        }).slice(0, 6);
+
+        this.chargement = false;
+      },
+
+      get comptesActifs() { return this.utilisateurs.filter(function (u) { return u.etat === 'actif'; }).length; },
+      get offresPubliees() { return this.offres.filter(function (o) { return o.etat === 'publie'; }).length; },
+      get choixConfirmes() { return this.choix.filter(function (c) { return c.statut === 'confirme'; }).length; },
+      get conventionsSignees() { return this.conventions.filter(function (c) { return c.statut === 'signee'; }).length; },
+      get conventionsAPreparer() { return this.conventions.filter(function (c) { return c.statut === 'a_preparer'; }).length; },
+
+      get accordsSensibles() {
+        return this.accords.filter(function (a) { return a.etat === 'a_renouveler' || a.etat === 'expire'; });
+      },
+
+      get invitationsEnAttente() {
+        return this.invitations.filter(function (i) { return i.statut === 'en_attente'; });
+      },
+
+      get activite() { return this.historique; },
+
+      compterEtudiants: function (idUniversite) {
+        return this.etudiants.filter(function (e) { return Number(e.id_universite) === Number(idUniversite); }).length;
+      },
+
+      hauteurEtudiants: function (idUniversite) {
+        var max = Math.max.apply(null, this.universites.map(function (u) { return this.compterEtudiants(u.id_universite); }.bind(this)).concat([1]));
+        return Math.max(6, Math.round(100 * this.compterEtudiants(idUniversite) / max));
+      },
+
+      /* Un dépôt de candidature n'a pas d'auteur (trigger) : pas d'id inventé. */
+      auteurHistorique: function (h) {
+        return h.id_auteur ? SM.ui.nomComplet(h.id_auteur) : 'Candidature déposée';
+      },
+      initialesHistorique: function (h) {
+        var u = h.id_auteur ? SM.ui.utilisateur(h.id_auteur) : null;
+        return u ? SM.ui.initiales(u.prenom, u.nom) : '–';
+      },
+      referenceCandidature: function (idCand) {
+        var c = SM.ui.candidature(idCand);
+        return c ? c.reference : '';
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'administrateur',
+    page: 'tableau-de-bord',
+    titre: 'Vue d’ensemble',
+    sousTitre: 'Pilotage de la campagne'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

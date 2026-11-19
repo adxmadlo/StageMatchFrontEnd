@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nouvelle offre — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageOffreForm()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" x-text="modeEdition ? 'Modifier l’offre' : 'Nouvelle offre de stage'"></h1>
+          <p class="page-subtitle">
+            <span x-text="entreprise ? entreprise.nom : ''"></span> ·
+            la référence est générée automatiquement, vous n’avez pas à la saisir.
+          </p>
+        </div>
+        <div class="row wrap">
+          <a class="btn btn-secondary" href="offres.html">Annuler</a>
+          <button type="button" class="btn btn-primary" @click="enregistrer('brouillon')"
+                  :class="envoi && 'is-loading'" :disabled="envoi">
+            <i data-lucide="save" aria-hidden="true"></i>
+            <span x-text="envoi ? 'Enregistrement…' : 'Enregistrer'"></span>
+          </button>
+        </div>
+      </div>
+
+      <template x-if="chargement">
+        <div class="card skeleton" style="height:320px"></div>
+      </template>
+
+      <form x-show="!chargement" x-cloak @submit.prevent="enregistrer('brouillon')" novalidate>
+        <div class="cols-2-1">
+          <div class="stack">
+
+            <!-- Cadre de l'offre -->
+            <section class="card">
+              <div class="card-head">
+                <h2 class="section-title">Cadre de l’offre</h2>
+                <span class="badge badge-neutral mono" x-show="modeEdition" x-text="form.reference"></span>
+              </div>
+              <div class="card-body stack" style="gap:16px">
+
+                <div class="field">
+                  <label class="label" for="intitule">Intitulé du stage <span class="req" aria-hidden="true">*</span></label>
+                  <!-- [BDD] offre.intitule VARCHAR(200) -->
+                  <input class="input" id="intitule" name="intitule" x-model="form.intitule"
+                         placeholder="Stagiaire développeur web (React)" :aria-invalid="!!erreurs.intitule">
+                  <p class="erreur" x-show="erreurs.intitule" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.intitule"></span></p>
+                </div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="label" for="id_site">Site d’accueil <span class="req" aria-hidden="true">*</span></label>
+                    <!-- [BDD] offre.id_site -> site_entreprise.id_site, filtré sur l'entreprise -->
+                    <select class="select" id="id_site" name="id_site" x-model="form.id_site" :aria-invalid="!!erreurs.id_site">
+                      <option value="">Choisir un site…</option>
+                      <template x-for="s in sites" :key="s.id_site">
+                        <option :value="s.id_site" x-text="s.adresse"></option>
+                      </template>
+                    </select>
+                    <p class="erreur" x-show="erreurs.id_site" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.id_site"></span></p>
+                  </div>
+
+                  <div class="field">
+                    <label class="label" for="id_programme">Programme visé <span class="req" aria-hidden="true">*</span></label>
+                    <!-- [BDD] offre.id_programme -> programme.id_programme -->
+                    <select class="select" id="id_programme" name="id_programme" x-model="form.id_programme"
+                            @change="ajusterNiveau()" :aria-invalid="!!erreurs.id_programme">
+                      <option value="">Choisir un programme…</option>
+                      <template x-for="p in programmes" :key="p.id_programme">
+                        <option :value="p.id_programme" x-text="p.nom + ' — ' + sigleUniversite(p.id_universite)"></option>
+                      </template>
+                    </select>
+                    <p class="erreur" x-show="erreurs.id_programme" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.id_programme"></span></p>
+                  </div>
+
+                  <div class="field">
+                    <label class="label" for="id_campagne">Campagne <span class="req" aria-hidden="true">*</span></label>
+                    <!-- [BDD] offre.id_campagne -> campagne.id_campagne -->
+                    <select class="select" id="id_campagne" name="id_campagne" x-model="form.id_campagne" :aria-invalid="!!erreurs.id_campagne">
+                      <template x-for="c in campagnes" :key="c.id_campagne">
+                        <option :value="c.id_campagne" x-text="c.libelle"></option>
+                      </template>
+                    </select>
+                    <p class="erreur" x-show="erreurs.id_campagne" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.id_campagne"></span></p>
+                  </div>
+
+                  <div class="field">
+                    <label class="label" for="niveau">Niveau requis <span class="req" aria-hidden="true">*</span></label>
+                    <!-- [BDD] offre.niveau ENUM, limité aux niveaux du programme choisi -->
+                    <select class="select" id="niveau" name="niveau" x-model="form.niveau" :aria-invalid="!!erreurs.niveau">
+                      <option value="">Choisir…</option>
+                      <template x-for="n in niveauxDisponibles" :key="n">
+                        <option :value="n" x-text="SM.label('niveau', n)"></option>
+                      </template>
+                    </select>
+                    <p class="erreur" x-show="erreurs.niveau" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.niveau"></span></p>
+                  </div>
+
+                  <div class="field">
+                    <label class="label" for="modalite">Modalité <span class="req" aria-hidden="true">*</span></label>
+                    <select class="select" id="modalite" name="modalite" x-model="form.modalite" :aria-invalid="!!erreurs.modalite">
+                      <option value="">Choisir…</option>
+                      <template x-for="m in modalites" :key="m.value">
+                        <option :value="m.value" x-text="m.label"></option>
+                      </template>
+                    </select>
+                    <p class="erreur" x-show="erreurs.modalite" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.modalite"></span></p>
+                  </div>
+
+                  <div class="field">
+                    <label class="label" for="duree_mois">Durée <span class="req" aria-hidden="true">*</span></label>
+                    <div class="row" style="gap:8px">
+                      <input class="input" id="duree_mois" name="duree_mois" type="number" min="2" max="5"
+                             x-model.number="form.duree_mois" style="max-width:90px" :aria-invalid="!!erreurs.duree_mois">
+                      <span class="small text-muted">mois (2 à 5)</span>
+                    </div>
+                    <p class="erreur" x-show="erreurs.duree_mois" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.duree_mois"></span></p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Dates et places -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Dates et places</h2></div>
+              <div class="card-body">
+                <div class="form-grid-3">
+                  <div class="field">
+                    <label class="label" for="date_debut">Début du stage <span class="req" aria-hidden="true">*</span></label>
+                    <!-- [BDD] offre.date_debut (CHECK date_fin >= date_debut) -->
+                    <input class="input" id="date_debut" name="date_debut" type="date" x-model="form.date_debut"
+                           :aria-invalid="!!erreurs.date_debut">
+                    <p class="erreur" x-show="erreurs.date_debut" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.date_debut"></span></p>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="date_fin">Fin du stage <span class="req" aria-hidden="true">*</span></label>
+                    <input class="input" id="date_fin" name="date_fin" type="date" x-model="form.date_fin"
+                           :aria-invalid="!!erreurs.date_fin">
+                    <p class="erreur" x-show="erreurs.date_fin" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.date_fin"></span></p>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="date_limite">Date limite <span class="req" aria-hidden="true">*</span></label>
+                    <!-- [REGLE] ck_offre_limite : date_limite < date_debut -->
+                    <input class="input" id="date_limite" name="date_limite" type="date" x-model="form.date_limite"
+                           :aria-invalid="!!erreurs.date_limite">
+                    <p class="erreur" x-show="erreurs.date_limite" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.date_limite"></span></p>
+                  </div>
+                </div>
+
+                <div class="form-grid" style="margin-top:16px">
+                  <div class="field">
+                    <label class="label" for="nombre_places">Nombre de places <span class="req" aria-hidden="true">*</span></label>
+                    <!-- [REGLE] ck_offre_places : nombre_places > 0 -->
+                    <input class="input" id="nombre_places" name="nombre_places" type="number" min="1" max="20"
+                           x-model.number="form.nombre_places" style="max-width:110px" :aria-invalid="!!erreurs.nombre_places">
+                    <p class="erreur" x-show="erreurs.nombre_places" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.nombre_places"></span></p>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="etat">État</label>
+                    <!-- [BDD] offre.etat : brouillon | publie | cloture -->
+                    <input class="input" id="etat" :value="SM.label('etat_offre', form.etat)" disabled>
+                    <p class="help">Un brouillon n’est pas visible par les étudiants.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Missions et compétences -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Missions et compétences</h2></div>
+              <div class="card-body stack" style="gap:16px">
+                <div class="field">
+                  <label class="label" for="missions">Missions <span class="req" aria-hidden="true">*</span></label>
+                  <!-- [BDD] offre.missions TEXT -->
+                  <textarea class="textarea" id="missions" name="missions" rows="8" x-model="form.missions"
+                            placeholder="Décrivez les missions, l’équipe et le contexte…" :aria-invalid="!!erreurs.missions"></textarea>
+                  <p class="erreur" x-show="erreurs.missions" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.missions"></span></p>
+                </div>
+
+                <div class="field">
+                  <span class="label">Compétences requises <span class="req" aria-hidden="true">*</span></span>
+                  <!-- [BDD] offre_competence (id_offre, id_competence) -->
+                  <div class="row wrap" style="gap:8px">
+                    <template x-for="c in competences" :key="c.id_competence">
+                      <button type="button" class="chip chip-select" :aria-pressed="aCompetence(c.id_competence)"
+                              @click="basculerCompetence(c.id_competence)">
+                        <i :data-lucide="aCompetence(c.id_competence) ? 'check' : 'plus'" aria-hidden="true"></i>
+                        <span x-text="c.libelle"></span>
+                      </button>
+                    </template>
+                  </div>
+                  <p class="help" x-text="form.competences.length + ' compétence(s) sélectionnée(s) — elles servent au calcul du score (60 points).'"></p>
+                  <p class="erreur" x-show="erreurs.competences" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.competences"></span></p>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Colonne actions -->
+          <aside class="stack" style="position:sticky;top:calc(var(--header-h) + 16px)">
+            <section class="card">
+              <div class="card-body">
+                <h3 class="section-title" style="margin-bottom:10px">Publication</h3>
+                <p class="small text-muted">
+                  Enregistrez en brouillon pour relire tranquillement, ou publiez directement : l’offre sera visible
+                  par les étudiants et les candidatures ouvertes.
+                </p>
+
+                <div class="stack" style="gap:10px;margin-top:14px">
+                  <button type="button" class="btn btn-primary btn-block" @click="enregistrer('publie')"
+                          :class="envoi && 'is-loading'" :disabled="envoi">
+                    <i data-lucide="send" aria-hidden="true"></i>
+                    <span x-text="modeEdition ? 'Enregistrer et publier' : 'Publier l’offre'"></span>
+                  </button>
+                  <button type="submit" class="btn btn-secondary btn-block" :disabled="envoi">Enregistrer en brouillon</button>
+                </div>
+
+                <div class="notice-erreur" x-show="global" x-cloak role="alert" style="margin-top:12px">
+                  <i data-lucide="alert-triangle" aria-hidden="true"></i><span x-text="global"></span>
+                </div>
+              </div>
+              <div class="card-foot">
+                <p class="tiny text-muted" style="margin:0">
+                  La référence (<span x-show="modeEdition" x-text="form.reference"></span><span x-show="!modeEdition">ex. SON-2027-00X</span>)
+                  est une colonne calculée : elle ne se modifie pas à la main.
+                </p>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-body">
+                <h3 class="section-title" style="margin-bottom:8px">Récapitulatif</h3>
+                <div class="score-detail"><span>Entreprise</span><span class="strong" x-text="entreprise ? entreprise.nom : '—'"></span></div>
+                <div class="score-detail"><span>Site</span><span class="strong text-right" x-text="siteChoisi ? siteChoisi.adresse.split(',')[0] : '—'"></span></div>
+                <div class="score-detail"><span>Période</span><span class="strong" x-text="form.date_debut && form.date_fin ? SM.ui.fmtDateCourt(form.date_debut) + ' → ' + SM.ui.fmtDateCourt(form.date_fin) : '—'"></span></div>
+                <div class="score-detail"><span>Durée</span><span class="strong" x-text="form.duree_mois ? form.duree_mois + ' mois' : '—'"></span></div>
+                <div class="score-detail"><span>Places</span><span class="strong" x-text="form.nombre_places || '—'"></span></div>
+              </div>
+            </section>
+
+            <div class="aide">
+              <i data-lucide="info" aria-hidden="true"></i>
+              <div>Les contrôles de dates (fin ≥ début, date limite avant le début, durée 2 à 5 mois) sont aussi des CHECK en base. Ici c’est juste pour vous éviter un aller-retour.</div>
+            </div>
+          </aside>
+        </div>
+      </form>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-entreprise.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Création / modification d'une offre
+     [SIDATY]
+       POST  /api/offre        (création, brouillon ou publiée)
+       PATCH /api/offre/{id}   (modification / changement d'état)
+     Le corps contient `competences: [id_competence]` : c'est à ton endpoint
+     de synchroniser offre_competence, pas au navigateur de faire N appels.
+     reference, date_publication et id_entreprise sont posés côté serveur.
+     =================================================================== */
+  function pageOffreForm() {
+    return {
+      chargement: true,
+      envoi: false,
+      global: '',
+      modeEdition: false,
+      user: null,
+      entreprise: null,
+      sites: [],
+      programmes: [],
+      campagnes: [],
+      competences: [],
+      erreurs: {},
+      form: {
+        id_offre: null, reference: '', id_site: '', id_programme: '', id_campagne: 1,
+        intitule: '', modalite: '', niveau: '', duree_mois: 4,
+        date_debut: '', date_fin: '', nombre_places: 1, date_limite: '',
+        missions: '', etat: 'brouillon', competences: []
+      },
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        this.entreprise = SM.ui.entreprise(this.user.id_entreprise);
+        this.sites = (SM.db.site_entreprise || []).filter(function (s) {
+          return Number(s.id_entreprise) === Number(this.entreprise.id_entreprise);
+        }.bind(this));
+        this.programmes = (SM.db.programme || []).slice();
+        this.campagnes = (SM.db.campagne || []).slice();
+        this.competences = (SM.db.competence || []).slice();
+
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get('id');
+        if (id) {
+          this.modeEdition = true;
+          var res = await SM.api.offre.lire(id);
+          if (!res.ok) { this.global = 'Offre introuvable.'; this.chargement = false; return; }
+          var o = res.data;
+          this.form = {
+            id_offre: o.id_offre, reference: o.reference, id_site: o.id_site,
+            id_programme: o.id_programme, id_campagne: o.id_campagne,
+            intitule: o.intitule, modalite: o.modalite, niveau: o.niveau,
+            duree_mois: o.duree_mois, date_debut: o.date_debut, date_fin: o.date_fin,
+            nombre_places: o.nombre_places, date_limite: o.date_limite,
+            missions: o.missions, etat: o.etat,
+            competences: SM.ui.competencesOffre(o.id_offre).map(function (c) { return c.id_competence; })
+          };
+        } else {
+          this.form.id_campagne = this.campagnes.length ? this.campagnes[0].id_campagne : 1;
+        }
+
+        this.chargement = false;
+      },
+
+      get modalites() { return SM.options('modalite'); },
+      get siteChoisi() {
+        return this.sites.find(function (s) { return Number(s.id_site) === Number(this.form.id_site); }.bind(this)) || null;
+      },
+
+      get niveauxDisponibles() {
+        var p = SM.ui.programme(this.form.id_programme);
+        return p ? (p.niveaux_autorises || []) : SM.ENUMS.niveau.map(function (n) { return n.value; });
+      },
+
+      sigleUniversite: function (idUni) {
+        var u = SM.ui.universite(idUni);
+        return u ? u.sigle : '';
+      },
+
+      ajusterNiveau: function () {
+        if (this.niveauxDisponibles.indexOf(this.form.niveau) === -1) this.form.niveau = '';
+      },
+
+      aCompetence: function (id) { return this.form.competences.indexOf(Number(id)) !== -1; },
+      basculerCompetence: function (id) {
+        id = Number(id);
+        var i = this.form.competences.indexOf(id);
+        if (i === -1) this.form.competences.push(id);
+        else this.form.competences.splice(i, 1);
+      },
+
+      valider: function () {
+        this.erreurs = {};
+        this.erreurs.id_site = SM.valid.requis(this.form.id_site, 'Le site d’accueil');
+        this.erreurs.id_programme = SM.valid.requis(this.form.id_programme, 'Le programme visé');
+        this.erreurs.id_campagne = SM.valid.requis(this.form.id_campagne, 'La campagne');
+        this.erreurs.intitule = SM.valid.requis(this.form.intitule, 'L’intitulé');
+        this.erreurs.modalite = SM.valid.requis(this.form.modalite, 'La modalité');
+        this.erreurs.niveau = SM.valid.requis(this.form.niveau, 'Le niveau');
+        this.erreurs.duree_mois = SM.valid.nombreEntre(this.form.duree_mois, 2, 5, 'La durée');
+        this.erreurs.nombre_places = SM.valid.nombreEntre(this.form.nombre_places, 1, 20, 'Le nombre de places');
+        this.erreurs.date_debut = SM.valid.date(this.form.date_debut, 'La date de début');
+        this.erreurs.date_fin = SM.valid.date(this.form.date_fin, 'La date de fin');
+        if (!this.erreurs.date_fin) {
+          this.erreurs.date_fin = SM.valid.dateApres(this.form.date_fin, this.form.date_debut, 'La date de fin', 'la date de début');
+        }
+        this.erreurs.date_limite = SM.valid.date(this.form.date_limite, 'La date limite');
+        if (!this.erreurs.date_limite) {
+          this.erreurs.date_limite = SM.valid.dateLimiteAvant(this.form.date_limite, this.form.date_debut);
+        }
+        this.erreurs.missions = SM.valid.requis(this.form.missions, 'Les missions');
+        this.erreurs.competences = this.form.competences.length ? null : 'Sélectionnez au moins une compétence requise.';
+        return SM.valid.estValide(this.erreurs);
+      },
+
+      async enregistrer(etatVise) {
+        this.global = '';
+        if (!this.valider()) {
+          SM.ui.toast('Corrigez les champs signalés.', 'error');
+          return;
+        }
+
+        this.envoi = true;
+        var payload = {
+          id_site: Number(this.form.id_site),
+          id_programme: Number(this.form.id_programme),
+          id_campagne: Number(this.form.id_campagne),
+          intitule: this.form.intitule,
+          modalite: this.form.modalite,
+          niveau: this.form.niveau,
+          duree_mois: Number(this.form.duree_mois),
+          date_debut: this.form.date_debut,
+          date_fin: this.form.date_fin,
+          nombre_places: Number(this.form.nombre_places),
+          date_limite: this.form.date_limite,
+          missions: this.form.missions,
+          etat: etatVise,
+          competences: this.form.competences
+        };
+
+        var res = this.modeEdition
+          ? await SM.api.offre.modifier(this.form.id_offre, payload)
+          : await SM.api.offre.creer(payload);
+        this.envoi = false;
+
+        if (!res.ok) {
+          this.global = res.message;
+          return;
+        }
+
+        SM.ui.toast(etatVise === 'publie' ? 'Offre publiée.' : 'Offre enregistrée en brouillon.', 'success');
+        setTimeout(function () { window.location.href = 'offres.html'; }, 500);
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'entreprise',
+    page: 'offre-nouvelle',
+    titre: 'Nouvelle offre',
+    sousTitre: 'Publication d’un stage'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

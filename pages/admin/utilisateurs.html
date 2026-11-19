@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utilisateurs et accès — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageUtilisateurs()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Utilisateurs et accès</h1>
+          <p class="page-subtitle">Les étudiants s’inscrivent eux-mêmes ; les professeurs, entreprises et administrateurs reçoivent une invitation valable 7 jours.</p>
+        </div>
+        <button type="button" class="btn btn-primary" @click="ouvrirInvitation()">
+          <i data-lucide="user-plus" aria-hidden="true"></i> Inviter un utilisateur
+        </button>
+      </div>
+
+      <div class="cols-4" style="margin-bottom:18px">
+        <div class="card kpi">
+          <div class="kpi-icon"><i data-lucide="users" aria-hidden="true"></i></div>
+          <div><div class="kpi-value" x-text="utilisateurs.length"></div><div class="kpi-label">Comptes au total</div></div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--success-soft);color:var(--success)"><i data-lucide="shield-check" aria-hidden="true"></i></div>
+          <div><div class="kpi-value" x-text="compterEtat('actif')"></div><div class="kpi-label">Comptes actifs</div></div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning)"><i data-lucide="mail" aria-hidden="true"></i></div>
+          <div><div class="kpi-value" x-text="compterEtat('invite')"></div><div class="kpi-label">Invitations à activer</div></div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--error-soft);color:var(--error)"><i data-lucide="shield-off" aria-hidden="true"></i></div>
+          <div><div class="kpi-value" x-text="compterEtat('desactive')"></div><div class="kpi-label">Comptes désactivés</div></div>
+        </div>
+      </div>
+
+      <section class="card" style="margin-bottom:18px">
+        <div class="card-body row wrap" style="gap:12px">
+          <div class="field" style="min-width:180px">
+            <label class="label" for="filtre-role">Rôle</label>
+            <select class="select" id="filtre-role" x-model="filtreRole">
+              <option value="">Tous les rôles</option>
+              <template x-for="r in roles" :key="r.value">
+                <option :value="r.value" x-text="r.label"></option>
+              </template>
+            </select>
+          </div>
+          <div class="field" style="min-width:180px">
+            <label class="label" for="filtre-etat">État</label>
+            <select class="select" id="filtre-etat" x-model="filtreEtat">
+              <option value="">Tous les états</option>
+              <template x-for="e in etats" :key="e.value">
+                <option :value="e.value" x-text="e.label"></option>
+              </template>
+            </select>
+          </div>
+          <div class="field" style="flex:1;min-width:220px">
+            <label class="label" for="recherche">Recherche</label>
+            <input class="input" id="recherche" type="search" placeholder="Nom, e-mail…" x-model="recherche">
+          </div>
+          <div class="field" style="align-self:flex-end">
+            <button type="button" class="btn btn-secondary" @click="reinitialiserFiltres()">Réinitialiser</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="card" style="margin-bottom:18px">
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Liste des comptes utilisateurs</caption>
+            <thead>
+              <tr>
+                <th scope="col">Utilisateur</th>
+                <th scope="col">Rôle</th>
+                <th scope="col">Rattachement</th>
+                <th scope="col">État</th>
+                <th scope="col">Créé le</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-if="resultats.length === 0">
+                <tr><td colspan="6">
+                  <div class="empty">
+                    <div class="empty-icon"><i data-lucide="users" aria-hidden="true"></i></div>
+                    <p class="empty-title">Aucun compte</p>
+                    <p class="small">Aucun utilisateur ne correspond à ces filtres.</p>
+                  </div>
+                </td></tr>
+              </template>
+              <template x-for="u in resultats" :key="u.id_user">
+                <tr>
+                  <td>
+                    <div class="row" style="gap:10px">
+                      <span class="avatar" aria-hidden="true" x-text="SM.ui.initiales(u.prenom, u.nom)"></span>
+                      <div>
+                        <div class="strong" style="font-size:13px" x-text="u.prenom + ' ' + u.nom"></div>
+                        <div class="tiny text-muted" x-text="u.email"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span class="badge badge-neutral" x-text="SM.label('role', u.role)"></span></td>
+                  <td class="small" x-text="rattachement(u)"></td>
+                  <td><span x-html="SM.ui.badge('etat_utilisateur', u.etat)"></span></td>
+                  <td class="small" x-text="SM.ui.fmtDateCourt(u.date_creation)"></td>
+                  <td>
+                    <div class="row" style="gap:6px;justify-content:flex-end">
+                      <template x-if="u.etat === 'invite'">
+                        <button type="button" class="btn btn-secondary btn-sm" @click="renvoyer(u)">Renvoyer l’invitation</button>
+                      </template>
+                      <template x-if="u.etat === 'actif' && u.id_user !== moi.id_user">
+                        <button type="button" class="btn btn-ghost btn-sm" @click="desactiver(u)" :aria-label="'Désactiver ' + u.prenom">
+                          <i data-lucide="shield-off" aria-hidden="true"></i>
+                        </button>
+                      </template>
+                      <template x-if="u.etat === 'desactive'">
+                        <button type="button" class="btn btn-secondary btn-sm" @click="reactiver(u)">Réactiver</button>
+                      </template>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Invitations -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="section-title">Invitations</h2>
+            <p class="tiny text-muted">Un lien d’activation par invitation, valable 7 jours. Les invitations dépassées passent en « expirée » côté base.</p>
+          </div>
+          <span class="badge badge-warning" x-text="invitationsEnAttente.length + ' en attente'"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Invitations en cours</caption>
+            <thead>
+              <tr>
+                <th scope="col">Invité</th>
+                <th scope="col">Rôle</th>
+                <th scope="col">Créée le</th>
+                <th scope="col">Expire le</th>
+                <th scope="col">Statut</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-if="invitations.length === 0">
+                <tr><td colspan="6"><p class="small text-muted" style="padding:14px">Aucune invitation.</p></td></tr>
+              </template>
+              <template x-for="i in invitations" :key="i.id_invitation">
+                <tr>
+                  <td>
+                    <div class="strong" style="font-size:13px" x-text="SM.ui.nomComplet(i.id_user)"></div>
+                    <div class="tiny text-muted" x-text="utilisateurDe(i) ? utilisateurDe(i).email : ''"></div>
+                  </td>
+                  <td class="small" x-text="utilisateurDe(i) ? SM.label('role', utilisateurDe(i).role) : ''"></td>
+                  <td class="small" x-text="SM.ui.fmtDateCourt(i.date_creation)"></td>
+                  <td class="small" x-text="SM.ui.fmtDateCourt(i.date_expiration)"></td>
+                  <td><span x-html="SM.ui.badge('statut_invitation', i.statut)"></span></td>
+                  <td>
+                    <div class="row" style="gap:6px;justify-content:flex-end">
+                      <button type="button" class="btn btn-secondary btn-sm" x-show="i.statut === 'en_attente'" @click="copierLien(i)">
+                        <i data-lucide="link" aria-hidden="true"></i> Copier le lien
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Dialogue d'invitation -->
+      <dialog class="dialog" x-ref="dlgInvitation" @close="invitationCreee = null">
+        <div class="dialog-head">
+          <h2 class="dialog-title">Inviter un utilisateur</h2>
+          <p class="small text-muted" style="margin-top:4px">Un lien d’activation est généré. Aucun mot de passe ne circule par e-mail.</p>
+        </div>
+        <div class="dialog-body">
+          <form @submit.prevent="inviter()" novalidate id="form-invitation">
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="inv-prenom">Prénom <span class="req" aria-hidden="true">*</span></label>
+                <input class="input" id="inv-prenom" name="prenom" x-model="formInvitation.prenom" :aria-invalid="!!erreurs.prenom">
+                <p class="erreur" x-show="erreurs.prenom" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.prenom"></span></p>
+              </div>
+              <div class="field">
+                <label class="label" for="inv-nom">Nom <span class="req" aria-hidden="true">*</span></label>
+                <input class="input" id="inv-nom" name="nom" x-model="formInvitation.nom" :aria-invalid="!!erreurs.nom">
+                <p class="erreur" x-show="erreurs.nom" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.nom"></span></p>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top:12px">
+              <label class="label" for="inv-email">Adresse e-mail <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="inv-email" name="email" type="email" x-model="formInvitation.email" :aria-invalid="!!erreurs.email">
+              <p class="erreur" x-show="erreurs.email" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.email"></span></p>
+            </div>
+
+            <div class="form-grid" style="margin-top:12px">
+              <div class="field">
+                <label class="label" for="inv-role">Rôle <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] utilisateur.role -->
+                <select class="select" id="inv-role" name="role" x-model="formInvitation.role" @change="changerRole()">
+                  <template x-for="r in roles.filter(function (x) { return x.value !== 'etudiant'; })" :key="r.value">
+                    <option :value="r.value" x-text="r.label"></option>
+                  </template>
+                </select>
+              </div>
+              <div class="field" x-show="formInvitation.role === 'entreprise'">
+                <label class="label" for="inv-entreprise">Entreprise <span class="req" aria-hidden="true">*</span></label>
+                <select class="select" id="inv-entreprise" name="id_entreprise" x-model="formInvitation.id_entreprise">
+                  <option value="">Choisir…</option>
+                  <template x-for="e in entreprises" :key="e.id_entreprise">
+                    <option :value="e.id_entreprise" x-text="e.nom"></option>
+                  </template>
+                </select>
+                <p class="erreur" x-show="erreurs.id_entreprise" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.id_entreprise"></span></p>
+              </div>
+              <div class="field" x-show="formInvitation.role === 'professeur'">
+                <label class="label" for="inv-universite">Université <span class="req" aria-hidden="true">*</span></label>
+                <select class="select" id="inv-universite" name="id_universite" x-model="formInvitation.id_universite">
+                  <option value="">Choisir…</option>
+                  <template x-for="u in universites" :key="u.id_universite">
+                    <option :value="u.id_universite" x-text="u.sigle + ' — ' + u.nom"></option>
+                  </template>
+                </select>
+                <p class="erreur" x-show="erreurs.id_universite" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.id_universite"></span></p>
+              </div>
+              <div class="field" x-show="formInvitation.role === 'professeur'">
+                <label class="label" for="inv-matricule">Matricule professeur</label>
+                <input class="input" id="inv-matricule" name="matricule" x-model="formInvitation.matricule" placeholder="PROF-UCAO-012">
+              </div>
+            </div>
+
+            <div x-show="invitationCreee" x-cloak style="margin-top:16px">
+              <div class="aide" style="margin-bottom:10px">
+                <i data-lucide="check-circle-2" aria-hidden="true"></i>
+                <div>
+                  Invitation créée pour <strong x-text="formInvitation.email"></strong>.
+                  Transmettez ce lien (valable 7 jours) :
+                </div>
+              </div>
+              <div class="row" style="gap:8px">
+                <input class="input mono" :value="lienInvitation" readonly aria-label="Lien d’activation">
+                <button type="button" class="btn btn-secondary" @click="copierLienActif()">Copier</button>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn btn-secondary" @click="$refs.dlgInvitation.close()">Fermer</button>
+          <button type="button" class="btn btn-primary" x-show="!invitationCreee" @click="inviter()"
+                  :class="envoi && 'is-loading'" :disabled="envoi">Envoyer l’invitation</button>
+        </div>
+      </dialog>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-admin.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Utilisateurs et accès
+     [SIDATY]
+       GET   /api/utilisateur
+       POST  /api/invitations  { prenom, nom, email, role, id_entreprise?, id_universite?, matricule? }
+       POST  /api/invitations/{id}/renvoyer  (nouveau token, même invitation)
+       PATCH /api/utilisateur/{id} { etat: 'actif' | 'desactive' }
+     L'invitation + le token sont créés côté serveur (trigger 7 jours).
+     Ici le token est simulé pour que le bouton "copier le lien" marche.
+     [SIDATY] Les liens d'activation pointent sur pages/acces/activation.html :
+     remplace-les par ta route Laravel (ex. /activation?token=...).
+     =================================================================== */
+  function invitationVide() {
+    return { prenom: '', nom: '', email: '', role: 'professeur', id_entreprise: '', id_universite: '', matricule: '' };
+  }
+
+  function pageUtilisateurs() {
+    return {
+      moi: {},
+      utilisateurs: [],
+      invitations: [],
+      filtreRole: '',
+      filtreEtat: '',
+      recherche: '',
+      formInvitation: invitationVide(),
+      erreurs: {},
+      envoi: false,
+      invitationCreee: null,
+
+      async init() {
+        this.moi = SM.session.utilisateur();
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('q')) this.recherche = params.get('q');
+
+        var res = await Promise.all([
+          SM.api.utilisateur.lister(),
+          SM.api.invitation.lister()
+        ]);
+        this.utilisateurs = (res[0].data || []).sort(function (a, b) {
+          return new Date(b.date_creation) - new Date(a.date_creation);
+        });
+        this.invitations = (res[1].data || []).sort(function (a, b) {
+          return new Date(b.date_creation) - new Date(a.date_creation);
+        });
+      },
+
+      get roles() { return SM.options('role'); },
+      get etats() { return SM.options('etat_utilisateur'); },
+      get entreprises() { return (SM.db.entreprise || []).slice(); },
+      get universites() { return (SM.db.universite || []).slice(); },
+
+      get resultats() {
+        var moi = this;
+        var q = String(this.recherche || '').toLowerCase().trim();
+        return this.utilisateurs.filter(function (u) {
+          if (moi.filtreRole && u.role !== moi.filtreRole) return false;
+          if (moi.filtreEtat && u.etat !== moi.filtreEtat) return false;
+          if (q) {
+            var texte = (u.prenom + ' ' + u.nom + ' ' + u.email).toLowerCase();
+            if (texte.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      },
+
+      get invitationsEnAttente() {
+        return this.invitations.filter(function (i) { return i.statut === 'en_attente'; });
+      },
+
+      get lienInvitation() {
+        if (!this.invitationCreee) return '';
+        try {
+          return new URL('../acces/activation.html?token=' + this.invitationCreee.token, window.location.href).href;
+        } catch (e) {
+          return 'activation.html?token=' + this.invitationCreee.token;
+        }
+      },
+
+      compterEtat: function (etat) {
+        return this.utilisateurs.filter(function (u) { return u.etat === etat; }).length;
+      },
+
+      rattachement: function (u) {
+        if (u.role === 'entreprise' && u.id_entreprise) {
+          var e = SM.ui.entreprise(u.id_entreprise);
+          return e ? e.nom : '—';
+        }
+        if (u.role === 'professeur') {
+          var p = (SM.db.professeur || []).find(function (x) { return Number(x.id_user) === Number(u.id_user); });
+          var un = p ? SM.ui.universite(p.id_universite) : null;
+          return un ? un.sigle : 'Professeur';
+        }
+        if (u.role === 'etudiant') {
+          var et = SM.ui.etudiant(u.id_user);
+          var uni = et ? SM.ui.universite(et.id_universite) : null;
+          return uni ? uni.sigle : 'Étudiant';
+        }
+        return 'Plateforme';
+      },
+
+      reinitialiserFiltres: function () {
+        this.filtreRole = '';
+        this.filtreEtat = '';
+        this.recherche = '';
+      },
+
+      utilisateurDe: function (inv) {
+        return this.utilisateurs.find(function (u) { return Number(u.id_user) === Number(inv.id_user); });
+      },
+
+      changerRole: function () {
+        this.erreurs.id_entreprise = null;
+        this.erreurs.id_universite = null;
+      },
+
+      ouvrirInvitation: function () {
+        this.invitationCreee = null;
+        this.erreurs = {};
+        this.formInvitation = invitationVide();
+        this.$refs.dlgInvitation.showModal();
+      },
+
+      async inviter() {
+        this.erreurs = {};
+        this.erreurs.prenom = SM.valid.requis(this.formInvitation.prenom, 'Le prénom');
+        this.erreurs.nom = SM.valid.requis(this.formInvitation.nom, 'Le nom');
+        this.erreurs.email = SM.valid.email(this.formInvitation.email);
+        if (this.formInvitation.role === 'entreprise') {
+          this.erreurs.id_entreprise = SM.valid.requis(this.formInvitation.id_entreprise, 'L’entreprise');
+        }
+        if (this.formInvitation.role === 'professeur') {
+          this.erreurs.id_universite = SM.valid.requis(this.formInvitation.id_universite, 'L’université');
+        }
+        if (!SM.valid.estValide(this.erreurs)) return;
+
+        this.envoi = true;
+        var res = await SM.api.inviterUtilisateur({
+          prenom: this.formInvitation.prenom,
+          nom: this.formInvitation.nom,
+          email: this.formInvitation.email,
+          role: this.formInvitation.role,
+          id_entreprise: this.formInvitation.role === 'entreprise' ? Number(this.formInvitation.id_entreprise) : null,
+          id_universite: this.formInvitation.role === 'professeur' ? Number(this.formInvitation.id_universite) : null,
+          matricule: this.formInvitation.matricule || null
+        });
+        this.envoi = false;
+
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+
+        this.invitationCreee = res.data.invitation;
+        this.utilisateurs.push(res.data.utilisateur);
+        this.invitations.unshift(res.data.invitation);
+        SM.ui.toast('Invitation créée.', 'success');
+      },
+
+      copierLien: function (inv) {
+        var lien = new URL('../acces/activation.html?token=' + inv.token, window.location.href).href;
+        SM.ui.copier(lien).then(function (ok) {
+          SM.ui.toast(ok ? 'Lien d’activation copié.' : 'Copie impossible : ' + lien, ok ? 'success' : 'info');
+        });
+      },
+
+      copierLienActif: function () {
+        SM.ui.copier(this.lienInvitation).then(function (ok) {
+          SM.ui.toast(ok ? 'Lien copié.' : 'Copie impossible, sélectionnez le lien à la main.', ok ? 'success' : 'info');
+        });
+      },
+
+      async renvoyer(u) {
+        var inv = this.invitations.find(function (i) { return Number(i.id_user) === Number(u.id_user); });
+        if (!inv) { SM.ui.toast('Aucune invitation à renvoyer pour ce compte.', 'error'); return; }
+        /* [SIDATY] POST /api/invitations/{id}/renvoyer : nouveau token + e-mail. */
+        var res = await SM.api.renvoyerInvitation(inv.id_invitation);
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        Object.assign(inv, res.data);
+        SM.ui.toast('Invitation renvoyée à ' + u.email + '.', 'success');
+      },
+
+      async desactiver(u) {
+        var ok = await SM.ui.confirmer({
+          titre: 'Désactiver ce compte ?',
+          message: '<p><strong>' + u.prenom + ' ' + u.nom + '</strong> ne pourra plus se connecter.</p>'
+            + '<p style="margin-top:8px">Son historique et ses dossiers sont conservés.</p>',
+          confirmer: 'Désactiver',
+          danger: true
+        });
+        if (!ok) return;
+        var res = await SM.api.utilisateur.modifier(u.id_user, { etat: 'desactive' });
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        u.etat = 'desactive';
+        SM.ui.toast('Compte désactivé.', 'success');
+      },
+
+      async reactiver(u) {
+        var res = await SM.api.utilisateur.modifier(u.id_user, { etat: 'actif' });
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        u.etat = 'actif';
+        SM.ui.toast('Compte réactivé.', 'success');
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'administrateur',
+    page: 'utilisateurs',
+    titre: 'Utilisateurs et accès',
+    sousTitre: 'Comptes et invitations'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

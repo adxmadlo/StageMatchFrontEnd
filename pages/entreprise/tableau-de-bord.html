@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageEntBord()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title" x-text="'Bonjour ' + (user ? user.prenom : '')"></h1>
+          <p class="page-subtitle">
+            <span x-text="entreprise ? entreprise.nom : ''"></span> — suivi des offres et des candidatures de la campagne 2027.
+          </p>
+        </div>
+        <div class="row wrap">
+          <a class="btn btn-secondary" href="candidatures.html">Toutes les candidatures</a>
+          <a class="btn btn-primary" href="offre-nouvelle.html"><i data-lucide="plus" aria-hidden="true"></i> Nouvelle offre</a>
+        </div>
+      </div>
+
+      <div class="cols-4" style="margin-bottom:18px">
+        <div class="card kpi">
+          <div class="kpi-icon"><i data-lucide="briefcase" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="offresPubliees"></div>
+            <div class="kpi-label">Offres publiées</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="offres.length + ' offre(s) au total'"></div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--info-soft);color:var(--info)"><i data-lucide="inbox" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="candidatures.length"></div>
+            <div class="kpi-label">Candidatures reçues</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="nouveauThisWeek + ' cette semaine'"></div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning)"><i data-lucide="clock" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="aExaminer"></div>
+            <div class="kpi-label">À examiner</div>
+            <div class="tiny text-muted" style="margin-top:6px">Statut « en attente »</div>
+          </div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-icon" style="background:var(--success-soft);color:var(--success)"><i data-lucide="calendar-check" aria-hidden="true"></i></div>
+          <div>
+            <div class="kpi-value" x-text="entretiens.length"></div>
+            <div class="kpi-label">Entretiens planifiés</div>
+            <div class="tiny text-muted" style="margin-top:6px" x-text="acceptes + ' candidature(s) acceptée(s)'"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols-2-1">
+        <div class="stack">
+
+          <!-- Candidatures récentes -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Candidatures récentes</h2>
+              <a class="btn btn-ghost btn-sm" href="candidatures.html">Tout voir <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="candidaturesRecentes.length === 0">
+                <div class="empty">
+                  <div class="empty-icon"><i data-lucide="inbox" aria-hidden="true"></i></div>
+                  <p class="empty-title">Aucune candidature</p>
+                  <p class="small">Publiez une offre pour commencer à recevoir des dossiers.</p>
+                </div>
+              </template>
+              <template x-for="c in candidaturesRecentes" :key="c.id_candidature">
+                <div class="row" style="padding:12px 18px;border-bottom:1px solid var(--border);gap:12px">
+                  <span class="avatar" aria-hidden="true" x-text="initiales(c)"></span>
+                  <div style="min-width:0;flex:1">
+                    <div class="strong" style="font-size:13px" x-text="SM.ui.nomComplet(c.id_etudiant)"></div>
+                    <div class="tiny text-muted" x-text="SM.ui.offre(c.id_offre) ? SM.ui.offre(c.id_offre).intitule : ''"></div>
+                  </div>
+                  <span class="badge badge-accent" x-text="c.score + '/100'"></span>
+                  <span x-html="SM.ui.badge('statut_candidature', c.statut)"></span>
+                  <a class="btn btn-secondary btn-sm" :href="'candidat.html?id=' + c.id_candidature">Dossier</a>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <!-- Répartition -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Candidatures par offre</h2>
+              <span class="tiny text-muted">Toutes périodes confondues</span>
+            </div>
+            <div class="card-body">
+              <div class="bar-chart" role="img" :aria-label="'Répartition des candidatures par offre'">
+                <template x-for="o in offres" :key="o.id_offre">
+                  <div class="bar" :class="compterOffre(o.id_offre) > 0 ? 'actif' : ''">
+                    <span class="tiny strong" x-text="compterOffre(o.id_offre)"></span>
+                    <i :style="'height:' + hauteurBarre(o.id_offre) + '%'"></i>
+                    <span class="bar-label" x-text="o.reference.replace(/^[A-Z]+-/, '')"></span>
+                  </div>
+                </template>
+              </div>
+              <p class="help" style="margin-top:10px">Chaque barre représente une offre. Survolez la liste ci-contre pour retrouver les intitulés.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Offres à surveiller</h2></div>
+            <div class="card-body" style="padding:0">
+              <template x-if="aSurveiller.length === 0">
+                <p class="small text-muted" style="padding:16px">Aucune échéance proche.</p>
+              </template>
+              <template x-for="o in aSurveiller" :key="o.id_offre">
+                <a :href="'offre-nouvelle.html?id=' + o.id_offre" class="notif-item" style="text-decoration:none;color:inherit">
+                  <i data-lucide="alarm-clock" aria-hidden="true"></i>
+                  <span style="flex:1">
+                    <span class="strong" style="display:block;font-size:12.5px" x-text="o.intitule"></span>
+                    <span class="tiny text-muted" x-text="'Clôture le ' + SM.ui.fmtDateCourt(o.date_limite)"></span>
+                  </span>
+                  <span class="badge badge-warning" x-text="jours(o.date_limite) + ' j'"></span>
+                </a>
+              </template>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Mes offres</h2></div>
+            <div class="card-body" style="padding:0">
+              <template x-for="o in offres.slice(0, 4)" :key="o.id_offre">
+                <div class="row" style="padding:10px 16px;border-bottom:1px solid var(--border);gap:8px">
+                  <div style="min-width:0;flex:1">
+                    <div class="strong" style="font-size:12.5px" x-text="o.intitule"></div>
+                    <div class="tiny text-muted mono" x-text="o.reference"></div>
+                  </div>
+                  <span x-html="SM.ui.badge('etat_offre', o.etat)"></span>
+                </div>
+              </template>
+              <a class="btn btn-ghost btn-sm btn-block" style="margin:8px" href="offres.html">Gérer mes offres</a>
+            </div>
+          </section>
+
+          <div class="aide">
+            <i data-lucide="info" aria-hidden="true"></i>
+            <div>Le score classe les candidats pour vous aider à lire les dossiers. Il ne décide de rien : toute sélection reste humaine.</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-entreprise.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Tableau de bord entreprise
+     [SIDATY] GET /api/offre?id_entreprise={id}
+              GET /api/candidature?... (filtré par les offres de l'entreprise)
+     Le périmètre RG-10 est important : ne renvoie que SES offres.
+     =================================================================== */
+  function pageEntBord() {
+    return {
+      chargement: true,
+      user: null,
+      entreprise: null,
+      offres: [],
+      candidatures: [],
+      entretiens: [],
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        this.entreprise = SM.ui.entreprise(this.user.id_entreprise);
+
+        var resOffres = await SM.api.offre.lister({ id_entreprise: this.user.id_entreprise });
+        this.offres = resOffres.data || [];
+        var ids = this.offres.map(function (o) { return Number(o.id_offre); });
+        var moi = this;
+
+        var res = await Promise.all([
+          SM.api.candidature.lister(),
+          SM.api.entretien.lister()
+        ]);
+        this.candidatures = (res[0].data || []).filter(function (c) { return ids.indexOf(Number(c.id_offre)) !== -1; });
+        var idsCand = this.candidatures.map(function (c) { return Number(c.id_candidature); });
+        this.entretiens = (res[1].data || []).filter(function (e) { return idsCand.indexOf(Number(e.id_candidature)) !== -1; });
+
+        this.chargement = false;
+      },
+
+      get offresPubliees() { return this.offres.filter(function (o) { return o.etat === 'publie'; }).length; },
+      get aExaminer() { return this.candidatures.filter(function (c) { return c.statut === 'en_attente'; }).length; },
+      get acceptes() { return this.candidatures.filter(function (c) { return c.statut === 'accepte'; }).length; },
+
+      get nouveauThisWeek() {
+        var limite = Date.now() - 7 * 86400000;
+        return this.candidatures.filter(function (c) { return new Date(c.date_envoi).getTime() >= limite; }).length;
+      },
+
+      get candidaturesRecentes() {
+        return this.candidatures.slice().sort(function (a, b) { return new Date(b.date_envoi) - new Date(a.date_envoi); }).slice(0, 5);
+      },
+
+      get aSurveiller() {
+        return this.offres
+          .filter(function (o) { return o.etat === 'publie'; })
+          .slice().sort(function (a, b) { return new Date(a.date_limite) - new Date(b.date_limite); })
+          .slice(0, 3);
+      },
+
+      initiales: function (c) {
+        var u = SM.ui.utilisateur(c.id_etudiant);
+        return u ? SM.ui.initiales(u.prenom, u.nom) : '?';
+      },
+
+      compterOffre: function (idOffre) {
+        return this.candidatures.filter(function (c) { return Number(c.id_offre) === Number(idOffre); }).length;
+      },
+
+      hauteurBarre: function (idOffre) {
+        var max = Math.max.apply(null, this.offres.map(function (o) { return this.compterOffre(o.id_offre); }.bind(this)).concat([1]));
+        return Math.max(6, Math.round(100 * this.compterOffre(idOffre) / max));
+      },
+
+      jours: function (date) {
+        return Math.max(0, Math.ceil((new Date(date) - new Date()) / 86400000));
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'entreprise',
+    page: 'tableau-de-bord',
+    titre: 'Tableau de bord',
+    sousTitre: 'Recrutement — campagne 2027'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

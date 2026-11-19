@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes offres — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageEntOffres()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Mes offres</h1>
+          <p class="page-subtitle">
+            <span x-text="entreprise ? entreprise.nom : ''"></span> — créez, publiez et clôturez vos offres de stage.
+          </p>
+        </div>
+        <a class="btn btn-primary" href="offre-nouvelle.html"><i data-lucide="plus" aria-hidden="true"></i> Nouvelle offre</a>
+      </div>
+
+      <section class="card" style="margin-bottom:18px">
+        <div class="card-body row wrap" style="gap:14px">
+          <div class="pill-tabs" role="tablist" aria-label="Filtrer par état">
+            <button type="button" class="pill-tab" role="tab" :aria-selected="filtre === ''" @click="filtre = ''">
+              Toutes <span x-text="'(' + offres.length + ')'"></span>
+            </button>
+            <template x-for="s in etats" :key="s.value">
+              <button type="button" class="pill-tab" role="tab" :aria-selected="filtre === s.value"
+                      @click="filtre = s.value">
+                <span x-text="s.label"></span> <span x-text="'(' + compter(s.value) + ')'"></span>
+              </button>
+            </template>
+          </div>
+          <div class="spacer"></div>
+          <div class="header-search" style="min-width:230px">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <label class="sr-only" for="filtre-offre">Rechercher une offre</label>
+            <input id="filtre-offre" type="search" placeholder="Référence, intitulé…" x-model="recherche">
+          </div>
+        </div>
+      </section>
+
+      <template x-if="chargement">
+        <div class="card skeleton" style="height:280px"></div>
+      </template>
+
+      <div class="card" x-show="!chargement" x-cloak>
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">Liste de vos offres de stage</caption>
+            <thead>
+              <tr>
+                <th scope="col">Offre</th>
+                <th scope="col">Site</th>
+                <th scope="col">Niveau</th>
+                <th scope="col">Période</th>
+                <th scope="col" class="num">Places</th>
+                <th scope="col" class="num">Candidatures</th>
+                <th scope="col">État</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-if="resultats.length === 0">
+                <tr><td colspan="8">
+                  <div class="empty">
+                    <div class="empty-icon"><i data-lucide="briefcase" aria-hidden="true"></i></div>
+                    <p class="empty-title">Aucune offre</p>
+                    <p class="small">Créez votre première offre pour recevoir des candidatures.</p>
+                    <a class="btn btn-primary btn-sm" style="margin-top:12px" href="offre-nouvelle.html">Nouvelle offre</a>
+                  </div>
+                </td></tr>
+              </template>
+              <template x-for="o in resultats" :key="o.id_offre">
+                <tr>
+                  <td style="min-width:220px">
+                    <a class="strong" :href="'offre-nouvelle.html?id=' + o.id_offre" x-text="o.intitule" style="font-size:13px"></a>
+                    <div class="tiny text-muted mono" x-text="o.reference"></div>
+                  </td>
+                  <td class="small" x-text="SM.ui.site(o.id_site) ? SM.ui.site(o.id_site).adresse.split(',')[0] : '—'"></td>
+                  <td><span class="badge badge-neutral" x-text="o.niveau"></span></td>
+                  <td class="small">
+                    <div x-text="SM.ui.fmtDateCourt(o.date_debut) + ' → ' + SM.ui.fmtDateCourt(o.date_fin)"></div>
+                    <div class="tiny text-muted" x-text="'limite ' + SM.ui.fmtDateCourt(o.date_limite)"></div>
+                  </td>
+                  <td class="num" x-text="o.nombre_places"></td>
+                  <td class="num">
+                    <a :href="'candidatures.html?id_offre=' + o.id_offre" x-text="compterCandidatures(o.id_offre)"></a>
+                  </td>
+                  <td><span x-html="SM.ui.badge('etat_offre', o.etat)"></span></td>
+                  <td>
+                    <div class="row" style="gap:6px;justify-content:flex-end">
+                      <template x-if="o.etat === 'brouillon'">
+                        <button type="button" class="btn btn-success btn-sm" @click="publier(o)">Publier</button>
+                      </template>
+                      <template x-if="o.etat === 'publie'">
+                        <button type="button" class="btn btn-secondary btn-sm" @click="cloturer(o)">Clôturer</button>
+                      </template>
+                      <a class="btn btn-ghost btn-sm" :href="'offre-nouvelle.html?id=' + o.id_offre" :aria-label="'Modifier ' + o.intitule">
+                        <i data-lucide="pencil" aria-hidden="true"></i>
+                      </a>
+                      <a class="btn btn-ghost btn-sm" :href="'candidatures.html?id_offre=' + o.id_offre" :aria-label="'Voir les candidatures de ' + o.intitule">
+                        <i data-lucide="inbox" aria-hidden="true"></i>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="alerte" style="margin-top:16px">
+        <i data-lucide="info" aria-hidden="true"></i>
+        <div>Clôturer une offre arrête les nouveaux dépôts sans supprimer les dossiers déjà reçus (RG-9). La clôture automatique des offres dont la date limite est passée est faite côté base.</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-entreprise.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Mes offres (entreprise)
+     [SIDATY]
+       GET   /api/offre?id_entreprise={id}
+       PATCH /api/offre/{id}  { etat: 'publie' | 'cloture' }
+     Publier renseigne aussi date_publication côté serveur.
+     =================================================================== */
+  function pageEntOffres() {
+    return {
+      chargement: true,
+      user: null,
+      entreprise: null,
+      offres: [],
+      filtre: '',
+      recherche: '',
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        this.entreprise = SM.ui.entreprise(this.user.id_entreprise);
+        var res = await SM.api.offre.lister({ id_entreprise: this.user.id_entreprise });
+        this.offres = (res.data || []).sort(function (a, b) { return b.id_offre - a.id_offre; });
+        this.chargement = false;
+      },
+
+      get etats() { return SM.options('etat_offre'); },
+
+      get resultats() {
+        var q = String(this.recherche || '').toLowerCase().trim();
+        var moi = this;
+        return this.offres.filter(function (o) {
+          if (moi.filtre && o.etat !== moi.filtre) return false;
+          if (q && (o.intitule + ' ' + o.reference).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+      },
+
+      compter: function (etat) {
+        return this.offres.filter(function (o) { return o.etat === etat; }).length;
+      },
+
+      compterCandidatures: function (idOffre) {
+        return (SM.db.candidature || []).filter(function (c) { return Number(c.id_offre) === Number(idOffre); }).length;
+      },
+
+      async publier(o) {
+        var ok = await SM.ui.confirmer({
+          titre: 'Publier cette offre ?',
+          message: '<p>« <strong>' + o.intitule + '</strong> » sera visible par les étudiants et les candidatures seront ouvertes jusqu’au '
+            + SM.ui.fmtDate(o.date_limite) + '.</p>',
+          confirmer: 'Publier'
+        });
+        if (!ok) return;
+
+        /* date_publication est posée par le serveur (trigger). */
+        var res = await SM.api.offre.modifier(o.id_offre, { etat: 'publie' });
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        o.etat = 'publie';
+        o.date_publication = res.data.date_publication;
+        SM.ui.toast('Offre publiée. Les étudiants peuvent candidater.', 'success');
+      },
+
+      async cloturer(o) {
+        var ok = await SM.ui.confirmer({
+          titre: 'Clôturer cette offre ?',
+          message: '<p>Les nouveaux dépôts seront bloqués pour « <strong>' + o.intitule + '</strong> ».</p>'
+            + '<p style="margin-top:8px">Les dossiers déjà reçus restent consultables (RG-9).</p>',
+          confirmer: 'Clôturer',
+          danger: true
+        });
+        if (!ok) return;
+
+        var res = await SM.api.offre.modifier(o.id_offre, { etat: 'cloture' });
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        o.etat = 'cloture';
+        SM.ui.toast('Offre clôturée.', 'success');
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'entreprise',
+    page: 'offres',
+    titre: 'Mes offres',
+    sousTitre: 'Publication et clôture'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

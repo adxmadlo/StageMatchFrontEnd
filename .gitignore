@@ -1,0 +1,5 @@
+.serve.log
+threads/
+.freebuff/
+.cloud-attachments/
+.~lock.*

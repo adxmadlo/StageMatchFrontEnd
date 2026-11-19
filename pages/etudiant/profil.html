@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon profil — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageProfil()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Mon profil</h1>
+          <p class="page-subtitle">Un dossier complet améliore vos scores de correspondance et rassure les entreprises.</p>
+        </div>
+        <div class="row wrap">
+          <span x-html="SM.ui.badge('etat_revue', etudiant ? etudiant.etat_revue : 'a_valider')"></span>
+          <button type="button" class="btn btn-primary" @click="enregistrer()"
+                  :class="enregistrement && 'is-loading'" :disabled="enregistrement">
+            <i data-lucide="save" aria-hidden="true"></i>
+            <span x-text="enregistrement ? 'Enregistrement…' : 'Enregistrer'"></span>
+          </button>
+        </div>
+      </div>
+
+      <template x-if="chargement">
+        <div class="stack">
+          <div class="card skeleton" style="height:180px"></div>
+          <div class="card skeleton" style="height:260px"></div>
+        </div>
+      </template>
+
+      <div class="cols-2-1" x-show="!chargement" x-cloak>
+        <div class="stack">
+
+          <!-- Identité -->
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Identité</h2></div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="field">
+                  <label class="label" for="prenom">Prénom <span class="req" aria-hidden="true">*</span></label>
+                  <!-- [BDD] utilisateur.prenom -->
+                  <input class="input" id="prenom" name="prenom" x-model="form.prenom" :aria-invalid="!!erreurs.prenom">
+                  <p class="erreur" x-show="erreurs.prenom" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.prenom"></span></p>
+                </div>
+                <div class="field">
+                  <label class="label" for="nom">Nom <span class="req" aria-hidden="true">*</span></label>
+                  <input class="input" id="nom" name="nom" x-model="form.nom" :aria-invalid="!!erreurs.nom">
+                  <p class="erreur" x-show="erreurs.nom" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.nom"></span></p>
+                </div>
+                <div class="field">
+                  <label class="label" for="email">Adresse e-mail</label>
+                  <!-- [BDD] utilisateur.email : identifiant, non modifiable ici -->
+                  <input class="input" id="email" name="email" type="email" :value="form.email" disabled>
+                  <p class="help">L’adresse e-mail sert d’identifiant : contactez l’administration pour la modifier.</p>
+                </div>
+                <div class="field">
+                  <label class="label" for="telephone">Téléphone</label>
+                  <input class="input" id="telephone" name="telephone" type="tel" x-model="form.telephone" :aria-invalid="!!erreurs.telephone">
+                  <p class="erreur" x-show="erreurs.telephone" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.telephone"></span></p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Scolarité (lecture seule) -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Scolarité</h2>
+              <span class="badge badge-neutral"><i data-lucide="lock" aria-hidden="true"></i> Lecture seule</span>
+            </div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="field">
+                  <label class="label" for="universite">Université</label>
+                  <input class="input" id="universite" disabled :value="universite ? universite.nom : ''">
+                </div>
+                <div class="field">
+                  <label class="label" for="programme">Programme</label>
+                  <input class="input" id="programme" disabled :value="programme ? programme.nom : ''">
+                </div>
+                <div class="field">
+                  <label class="label" for="matricule">Numéro étudiant</label>
+                  <input class="input" id="matricule" disabled :value="form.matricule">
+                </div>
+                <div class="field">
+                  <label class="label" for="annee_etudes">Année d’études</label>
+                  <input class="input" id="annee_etudes" disabled :value="niveau ? SM.label('niveau', niveau) : (form.annee_etudes + 'e année')">
+                </div>
+                <div class="field">
+                  <label class="label" for="classe">Classe</label>
+                  <input class="input" id="classe" disabled :value="form.classe || '—'">
+                </div>
+              </div>
+              <p class="help" style="margin-top:10px">
+                Ces informations viennent de votre inscription. Toute modification académique passe par l’administration
+                (règle RG-11 : les changements de dossier sont soumis à validation pédagogique).
+              </p>
+            </div>
+          </section>
+
+          <!-- Recherche de stage -->
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Ma recherche de stage</h2></div>
+            <div class="card-body stack" style="gap:16px">
+              <div class="form-grid">
+                <div class="field">
+                  <label class="label" for="date_dispo_debut">Disponible à partir du <span class="req" aria-hidden="true">*</span></label>
+                  <!-- [BDD] etudiant.date_dispo_debut -->
+                  <input class="input" id="date_dispo_debut" name="date_dispo_debut" type="date"
+                         x-model="form.date_dispo_debut" :aria-invalid="!!erreurs.date_dispo_debut">
+                  <p class="erreur" x-show="erreurs.date_dispo_debut" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.date_dispo_debut"></span></p>
+                </div>
+                <div class="field">
+                  <label class="label" for="date_dispo_fin">Jusqu’au <span class="req" aria-hidden="true">*</span></label>
+                  <input class="input" id="date_dispo_fin" name="date_dispo_fin" type="date"
+                         x-model="form.date_dispo_fin" :aria-invalid="!!erreurs.date_dispo_fin">
+                  <p class="erreur" x-show="erreurs.date_dispo_fin" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.date_dispo_fin"></span></p>
+                </div>
+                <div class="field">
+                  <label class="label" for="duree_souhaitee">Durée souhaitée <span class="req" aria-hidden="true">*</span></label>
+                  <div class="row" style="gap:8px">
+                    <input class="input" id="duree_souhaitee" name="duree_souhaitee" type="number" min="2" max="5"
+                           x-model.number="form.duree_souhaitee" style="max-width:96px" :aria-invalid="!!erreurs.duree_souhaitee">
+                    <span class="small text-muted">mois (2 à 5)</span>
+                  </div>
+                  <p class="erreur" x-show="erreurs.duree_souhaitee" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.duree_souhaitee"></span></p>
+                </div>
+                <div class="field">
+                  <label class="label" for="modalite">Modalité <span class="req" aria-hidden="true">*</span></label>
+                  <select class="select" id="modalite" name="modalite" x-model="form.modalite" :aria-invalid="!!erreurs.modalite">
+                    <option value="">Choisir…</option>
+                    <template x-for="m in modalites" :key="m.value">
+                      <option :value="m.value" x-text="m.label"></option>
+                    </template>
+                  </select>
+                  <p class="erreur" x-show="erreurs.modalite" x-cloak><i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.modalite"></span></p>
+                </div>
+                <div class="field span-2">
+                  <label class="label" for="zones">Zones souhaitées</label>
+                  <input class="input" id="zones" name="zones" x-model="form.zones" placeholder="Dakar, Plateau, Sacré-Cœur">
+                  <p class="help">Séparez les quartiers par des virgules.</p>
+                </div>
+                <div class="field span-2">
+                  <label class="label" for="presentation">Présentation</label>
+                  <textarea class="textarea" id="presentation" name="presentation" rows="5"
+                            x-model="form.presentation" placeholder="Vos projets, vos centres d’intérêt, ce que vous cherchez…"></textarea>
+                  <p class="help" x-text="(form.presentation ? form.presentation.length : 0) + ' caractères'"></p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Compétences -->
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="section-title">Mes compétences</h2>
+                <p class="tiny text-muted">Cliquez pour ajouter ou retirer une compétence. Elles servent au calcul du score (60 points).</p>
+              </div>
+              <span class="badge badge-accent" x-text="mesCompetences.length + ' sélectionnée(s)'"></span>
+            </div>
+            <div class="card-body">
+              <div class="row wrap" style="gap:8px">
+                <template x-for="c in toutesCompetences" :key="c.id_competence">
+                  <button type="button" class="chip chip-select" :aria-pressed="aCompetence(c.id_competence)"
+                          @click="basculerCompetence(c)">
+                    <span aria-hidden="true" x-text="aCompetence(c.id_competence) ? '✓' : '+'"></span>
+                    <span x-text="c.libelle"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </section>
+
+          <!-- Documents -->
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="section-title">Mes documents</h2>
+                <p class="tiny text-muted">PDF uniquement, 5 Mo maximum par fichier.</p>
+              </div>
+            </div>
+            <div class="card-body stack" style="gap:12px">
+              <template x-for="t in typesDocuments" :key="t.value">
+                <div class="doc-row">
+                  <div class="doc-icon"><i data-lucide="file-text" aria-hidden="true"></i></div>
+                  <div style="flex:1;min-width:0">
+                    <div class="strong" style="font-size:13px" x-text="t.label"></div>
+                    <div class="tiny text-muted" x-show="documentDe(t.value)">
+                      <span x-text="documentDe(t.value) ? 'Déposé le ' + SM.ui.fmtDate(documentDe(t.value).date_depot) : ''"></span>
+                      · <span x-text="documentDe(t.value) ? documentDe(t.value).chemin_fichier.split('/').pop() : ''"></span>
+                    </div>
+                    <div class="tiny text-muted" x-show="!documentDe(t.value)">Aucun fichier déposé</div>
+                  </div>
+                  <span x-show="documentDe(t.value)" x-html="SM.ui.badge('statut_document', documentDe(t.value) ? documentDe(t.value).statut : 'a_transmettre')"></span>
+                  <span x-show="!documentDe(t.value)" class="badge badge-warning"><i data-lucide="upload" aria-hidden="true"></i> À transmettre</span>
+
+                  <input type="file" class="sr-only" accept="application/pdf,.pdf" :id="'doc-' + t.value"
+                         @change="televerser(t.value, $event)">
+                  <label :for="'doc-' + t.value" class="btn btn-secondary btn-sm" style="cursor:pointer">
+                    <i data-lucide="upload" aria-hidden="true"></i>
+                    <span x-text="documentDe(t.value) ? 'Remplacer' : 'Déposer'"></span>
+                  </label>
+                </div>
+              </template>
+
+              <p class="help">Les documents sont visibles par votre professeur référent et par les entreprises auxquelles vous candidatez.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Colonne droite -->
+        <aside class="stack">
+          <section class="card">
+            <div class="card-body" style="text-align:center">
+              <div x-html="SM.ui.anneau(etudiant ? etudiant.taux_completude : 0, 104)" style="margin:0 auto"></div>
+              <p class="strong" style="margin-top:10px">Complétude du dossier</p>
+              <p class="tiny text-muted" x-text="criteresFaits + ' critères sur 7'"></p>
+              <div class="progress" style="margin-top:12px">
+                <span :style="'width:' + (etudiant ? etudiant.taux_completude : 0) + '%'"
+                      :class="SM.ui.classeTaux(etudiant ? etudiant.taux_completude : 0)"></span>
+              </div>
+              <div class="stack" style="gap:8px;margin-top:14px;text-align:left">
+                <template x-for="c in criteres" :key="c.cle">
+                  <div class="row" style="gap:8px;font-size:12.5px">
+                    <span class="puce" :class="c.fait ? 'puce-ok' : ''" aria-hidden="true"></span>
+                    <span :class="c.fait ? '' : 'text-muted'" x-text="c.label"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </section>
+
+          <!-- Avis du référent -->
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Avis du référent</h2></div>
+            <div class="card-body">
+              <template x-if="!avis">
+                <p class="small text-muted">Aucun avis pour le moment. Votre professeur référent examine votre dossier.</p>
+              </template>
+              <template x-if="avis">
+                <div>
+                  <span x-html="SM.ui.badge('decision_avis', avis.decision)"></span>
+                  <p class="small text-2" style="margin-top:10px" x-text="avis.commentaire"></p>
+                  <p class="tiny text-muted" style="margin-top:8px">
+                    <span x-text="SM.ui.nomComplet(avis.id_professeur)"></span> ·
+                    <span x-text="SM.ui.fmtDate(avis.date_avis)"></span>
+                  </p>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <!-- Consentement -->
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Partage du dossier</h2></div>
+            <div class="card-body">
+              <label class="check">
+                <input type="checkbox" name="consentement_partage" x-model="form.consentement_partage">
+                <span>J’accepte le partage de mon dossier avec mon référent pédagogique et les entreprises auxquelles je candidate.</span>
+              </label>
+              <p class="tiny text-muted" style="margin-top:8px" x-show="form.consentement_partage">
+                Consentement donné le <span x-text="SM.ui.fmtDate(etudiant ? etudiant.date_consentement : null)"></span>.
+              </p>
+              <p class="tiny text-muted" style="margin-top:8px" x-show="!form.consentement_partage">
+                Sans ce consentement, votre dossier n’est pas partagé.
+              </p>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-etudiant.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Profil étudiant
+     [SIDATY]
+       PATCH /api/utilisateur/{id}  { nom, prenom, telephone }
+       PATCH /api/etudiant/{id}     { presentation, date_dispo_debut, ... }
+       POST  /api/documents         { type, nom_fichier } (id_etudiant = session)
+       POST  /api/etudiant_competence  { id_user, id_competence }
+       DELETE /api/etudiant_competence?id_user=&id_competence=
+     NB : taux_completude, etat_revue, score sont calculés côté base.
+     On ne les envoie JAMAIS depuis le formulaire.
+     =================================================================== */
+  function pageProfil() {
+    return {
+      chargement: true,
+      enregistrement: false,
+      user: null,
+      etudiant: null,
+      universite: null,
+      programme: null,
+      niveau: null,
+      mesCompetences: [],
+      documents: [],
+      avis: null,
+      erreurs: {},
+      form: {
+        prenom: '', nom: '', email: '', telephone: '',
+        matricule: '', classe: '', annee_etudes: '',
+        presentation: '', date_dispo_debut: '', date_dispo_fin: '',
+        duree_souhaitee: '', zones: '', modalite: '',
+        consentement_partage: false
+      },
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        var resU = await SM.api.utilisateur.lire(this.user.id_user);
+        var resE = await SM.api.etudiant.lire(this.user.id_user);
+        this.etudiant = resE.data;
+        this.universite = SM.ui.universite(this.etudiant.id_universite);
+        this.programme = SM.ui.programme(this.etudiant.id_programme);
+        this.niveau = SM.ui.niveauEtudiant(this.etudiant.id_user);
+        this.mesCompetences = SM.ui.competencesEtudiant(this.etudiant.id_user).map(function (c) { return c.id_competence; });
+        this.documents = SM.ui.documentsEtudiant(this.etudiant.id_user);
+
+        var resAvis = await SM.api.avis_pedagogique.lister({ id_etudiant: this.etudiant.id_user });
+        this.avis = (resAvis.data || []).sort(function (a, b) {
+          return new Date(b.date_avis) - new Date(a.date_avis);
+        })[0] || null;
+
+        this.form = {
+          prenom: resU.data.prenom, nom: resU.data.nom, email: resU.data.email,
+          telephone: resU.data.telephone || '',
+          matricule: this.etudiant.matricule, classe: this.etudiant.classe || '',
+          annee_etudes: this.etudiant.annee_etudes,
+          presentation: this.etudiant.presentation || '',
+          date_dispo_debut: this.etudiant.date_dispo_debut || '',
+          date_dispo_fin: this.etudiant.date_dispo_fin || '',
+          duree_souhaitee: this.etudiant.duree_souhaitee || '',
+          zones: this.etudiant.zones || '',
+          modalite: this.etudiant.modalite || '',
+          consentement_partage: !!this.etudiant.consentement_partage
+        };
+
+        this.chargement = false;
+      },
+
+      get modalites() { return SM.options('modalite'); },
+      get typesDocuments() { return SM.options('type_document'); },
+      get toutesCompetences() { return (SM.db.competence || []).slice(); },
+
+      get criteres() { return SM.ui.criteresCompletude(this.etudiant); },
+
+      get criteresFaits() { return this.criteres.filter(function (c) { return c.fait; }).length; },
+
+      aCompetence: function (id) { return this.mesCompetences.indexOf(Number(id)) !== -1; },
+
+      documentDe: function (type) {
+        return this.documents.filter(function (d) { return d.type === type; })
+          .sort(function (a, b) { return new Date(b.date_depot) - new Date(a.date_depot); })[0];
+      },
+
+      async recharger() {
+        var resE = await SM.api.etudiant.lire(this.user.id_user);
+        this.etudiant = resE.data;
+        this.mesCompetences = SM.ui.competencesEtudiant(this.user.id_user).map(function (c) { return c.id_competence; });
+        this.documents = SM.ui.documentsEtudiant(this.user.id_user);
+      },
+
+      async enregistrer() {
+        this.erreurs = {};
+        this.erreurs.prenom = SM.valid.requis(this.form.prenom, 'Le prénom');
+        this.erreurs.nom = SM.valid.requis(this.form.nom, 'Le nom');
+        this.erreurs.telephone = SM.valid.telephone(this.form.telephone);
+        this.erreurs.date_dispo_debut = SM.valid.date(this.form.date_dispo_debut, 'La date de disponibilité');
+        this.erreurs.date_dispo_fin = SM.valid.date(this.form.date_dispo_fin, 'La date de fin de disponibilité');
+        if (!this.erreurs.date_dispo_fin) {
+          this.erreurs.date_dispo_fin = SM.valid.dateApres(this.form.date_dispo_fin, this.form.date_dispo_debut, 'La date de fin', 'la date de début');
+        }
+        this.erreurs.duree_souhaitee = SM.valid.nombreEntre(this.form.duree_souhaitee, 2, 5, 'La durée souhaitée');
+        this.erreurs.modalite = SM.valid.requis(this.form.modalite, 'La modalité');
+        if (!SM.valid.estValide(this.erreurs)) {
+          SM.ui.toast('Corrigez les champs signalés avant d’enregistrer.', 'error');
+          return;
+        }
+
+        this.enregistrement = true;
+
+        /* [SIDATY] Deux PATCH : utilisateur puis etudiant. Aucune colonne calculée envoyée. */
+        var resU = await SM.api.utilisateur.modifier(this.user.id_user, {
+          prenom: this.form.prenom, nom: this.form.nom, telephone: this.form.telephone || null
+        });
+        if (!resU.ok) {
+          this.enregistrement = false;
+          SM.ui.toast(resU.message, 'error');
+          return;
+        }
+
+        var resE = await SM.api.etudiant.modifier(this.user.id_user, {
+          presentation: this.form.presentation || null,
+          date_dispo_debut: this.form.date_dispo_debut || null,
+          date_dispo_fin: this.form.date_dispo_fin || null,
+          duree_souhaitee: Number(this.form.duree_souhaitee),
+          zones: this.form.zones || null,
+          modalite: this.form.modalite,
+          consentement_partage: this.form.consentement_partage ? 1 : 0
+        });
+        this.enregistrement = false;
+
+        if (!resE.ok) { SM.ui.toast(resE.message, 'error'); return; }
+
+        await this.recharger();
+        SM.ui.toast('Votre profil est enregistré.', 'success');
+      },
+
+      async basculerCompetence(c) {
+        if (this.aCompetence(c.id_competence)) {
+          await SM.api.delier('etudiant_competence', { id_user: this.user.id_user, id_competence: c.id_competence });
+        } else {
+          await SM.api.lier('etudiant_competence', { id_user: this.user.id_user, id_competence: c.id_competence });
+        }
+        /* [SIDATY] POST /api/completude/{id} -> sp_calculer_completude */
+        await SM.api.calculerCompletude(this.user.id_user);
+        await this.recharger();
+        SM.ui.toast('Compétences mises à jour.', 'success');
+      },
+
+      async televerser(type, evenement) {
+        var fichier = evenement.target.files && evenement.target.files[0];
+        var erreur = SM.valid.fichierPdf(fichier);
+        if (erreur) {
+          SM.ui.toast(erreur, 'error');
+          evenement.target.value = '';
+          return;
+        }
+
+        /* [SIDATY] Ici ton endpoint reçoit un multipart/form-data :
+           POST /api/documents  (fichier + type + id_etudiant)
+           Tu stockes le PDF, tu écris chemin_fichier et statut='a_valider'. */
+        var res = await SM.api.enregistrerDocument({
+          type: type,
+          nom_fichier: fichier.name
+        });
+        evenement.target.value = '';
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        await this.recharger();
+        SM.ui.toast(res.message, 'success');
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'etudiant',
+    page: 'profil',
+    titre: 'Mon profil',
+    sousTitre: 'Dossier, documents et compétences'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

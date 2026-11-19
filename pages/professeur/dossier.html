@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dossier étudiant — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageDossier()" x-init="init()">
+
+      <nav aria-label="Fil d’Ariane" class="small" style="margin-bottom:14px">
+        <a href="etudiants.html">Étudiants suivis</a>
+        <span class="text-muted" aria-hidden="true"> / </span>
+        <span class="text-muted" x-text="etudiant ? (u.prenom + ' ' + u.nom) : 'Dossier'"></span>
+      </nav>
+
+      <template x-if="chargement">
+        <div class="stack">
+          <div class="card skeleton" style="height:150px"></div>
+          <div class="card skeleton" style="height:280px"></div>
+        </div>
+      </template>
+
+      <template x-if="!chargement && !etudiant">
+        <div class="card empty">
+          <div class="empty-icon"><i data-lucide="user-x" aria-hidden="true"></i></div>
+          <p class="empty-title">Dossier introuvable</p>
+          <p class="small">Cet étudiant ne fait peut-être pas partie de vos cohortes.</p>
+          <a class="btn btn-primary btn-sm" style="margin-top:14px" href="etudiants.html">Retour à la liste</a>
+        </div>
+      </template>
+
+      <template x-if="etudiant">
+      <div x-show="!chargement" x-cloak>
+        <!-- Identité -->
+        <div class="card" style="margin-bottom:18px">
+          <div class="card-body row wrap" style="gap:16px;align-items:flex-start">
+            <span class="avatar avatar-lg" aria-hidden="true" x-text="SM.ui.initiales(u.prenom, u.nom)"></span>
+            <div style="flex:1;min-width:0">
+              <h1 class="page-title" style="font-size:21px" x-text="u.prenom + ' ' + u.nom"></h1>
+              <p class="small text-muted">
+                <span x-text="programme ? programme.nom : ''"></span> ·
+                <span x-text="niveau ? SM.label('niveau', niveau) : ''"></span> ·
+                <span class="mono" x-text="etudiant.matricule"></span>
+              </p>
+              <p class="tiny text-muted" style="margin-top:4px">
+                <span x-text="universite ? universite.nom : ''"></span> ·
+                <span x-text="u.email"></span> ·
+                <span x-text="u.telephone || 'téléphone non renseigné'"></span>
+              </p>
+              <div class="row wrap" style="gap:8px;margin-top:10px">
+                <span x-html="SM.ui.badge('etat_revue', etudiant.etat_revue)"></span>
+                <span class="badge badge-neutral" x-text="cohorte ? cohorte.nom : 'Hors cohorte'"></span>
+                <span class="badge badge-accent" x-text="etudiant.taux_completude + '% complété'"></span>
+              </div>
+            </div>
+            <div class="row wrap" style="gap:8px">
+              <a class="btn btn-secondary" :href="'recommander.html?id=' + etudiant.id_user">Recommander</a>
+              <button type="button" class="btn btn-primary" @click="allerAvis()">Rendre un avis</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cols-2-1">
+          <div class="stack">
+
+            <!-- Pièces -->
+            <section class="card" id="pieces">
+              <div class="card-head">
+                <div>
+                  <h2 class="section-title">Contrôle des pièces</h2>
+                  <p class="tiny text-muted">Un PDF de 5 Mo maximum par pièce. Votre décision est enregistrée dans le dossier.</p>
+                </div>
+                <span class="badge badge-warning" x-text="docsEnAttente + ' à valider'"></span>
+              </div>
+              <div class="card-body stack" style="gap:10px">
+                <template x-if="documents.length === 0">
+                  <div class="empty" style="padding:24px">
+                    <p class="empty-title">Aucune pièce déposée</p>
+                    <p class="small">L’étudiant n’a pas encore transmis ses documents.</p>
+                  </div>
+                </template>
+
+                <template x-for="d in documents" :key="d.id_document">
+                  <div class="doc-row">
+                    <div class="doc-icon"><i data-lucide="file-text" aria-hidden="true"></i></div>
+                    <div style="flex:1;min-width:0">
+                      <div class="strong" style="font-size:13px" x-text="SM.label('type_document', d.type)"></div>
+                      <div class="tiny text-muted">
+                        <span x-text="'Déposé le ' + SM.ui.fmtDate(d.date_depot)"></span> ·
+                        <span class="mono" x-text="d.chemin_fichier.split('/').pop()"></span>
+                      </div>
+                    </div>
+                    <span x-html="SM.ui.badge('statut_document', d.statut)"></span>
+                    <div class="row" style="gap:6px">
+                      <button type="button" class="btn btn-success btn-sm" @click="validerPiece(d)"
+                              :disabled="d.statut === 'validee'">
+                        <i data-lucide="check" aria-hidden="true"></i> Valider
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-sm" @click="demanderCorrection(d)"
+                              :disabled="d.statut === 'a_transmettre'">
+                        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </section>
+
+            <!-- Avis -->
+            <section class="card" id="avis">
+              <div class="card-head">
+                <div>
+                  <h2 class="section-title">Avis pédagogique</h2>
+                  <p class="tiny text-muted">Votre décision fait passer le dossier en « validé » ou « corrections demandées ».</p>
+                </div>
+                <span x-html="SM.ui.badge('etat_revue', etudiant.etat_revue)"></span>
+              </div>
+              <div class="card-body">
+                <form @submit.prevent="envoyerAvis()" novalidate class="stack" style="gap:16px">
+
+                  <div class="field">
+                    <label class="label" for="id_document">Pièce concernée (facultatif)</label>
+                    <!-- [BDD] avis_pedagogique.id_document -> document.id_document (nullable) -->
+                    <select class="select" id="id_document" name="id_document" x-model="form.id_document">
+                      <option value="">Avis sur l’ensemble du dossier</option>
+                      <template x-for="d in documents" :key="d.id_document">
+                        <option :value="d.id_document" x-text="SM.label('type_document', d.type) + ' — ' + SM.ui.fmtDateCourt(d.date_depot)"></option>
+                      </template>
+                    </select>
+                  </div>
+
+                  <fieldset>
+                    <legend>Décision <span class="req" aria-hidden="true">*</span></legend>
+                    <div class="cols-2" style="gap:10px">
+                      <label class="tile row" style="gap:10px;cursor:pointer;border-color:var(--border)">
+                        <input type="radio" name="decision" value="approuve" x-model="form.decision" style="accent-color:var(--success)">
+                        <span>
+                          <span class="strong" style="display:block;font-size:12.5px">Approuver</span>
+                          <span class="tiny text-muted">Le dossier est validé.</span>
+                        </span>
+                      </label>
+                      <label class="tile row" style="gap:10px;cursor:pointer;border-color:var(--border)">
+                        <input type="radio" name="decision" value="corrections_demandees" x-model="form.decision" style="accent-color:var(--error)">
+                        <span>
+                          <span class="strong" style="display:block;font-size:12.5px">Demander des corrections</span>
+                          <span class="tiny text-muted">L’étudiant doit corriger son dossier.</span>
+                        </span>
+                      </label>
+                    </div>
+                    <p class="erreur" x-show="erreurs.decision" x-cloak>
+                      <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.decision"></span>
+                    </p>
+                  </fieldset>
+
+                  <div class="field">
+                    <label class="label" for="commentaire">Commentaire</label>
+                    <!-- [BDD] avis_pedagogique.commentaire VARCHAR(500) -->
+                    <textarea class="textarea" id="commentaire" name="commentaire" rows="4" maxlength="500"
+                              x-model="form.commentaire" :aria-invalid="!!erreurs.commentaire"
+                              placeholder="Précisez ce qui est conforme ou ce qui doit être corrigé…"></textarea>
+                    <p class="help" x-text="(form.commentaire ? form.commentaire.length : 0) + ' / 500 caractères'"></p>
+                    <p class="erreur" x-show="erreurs.commentaire" x-cloak>
+                      <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.commentaire"></span>
+                    </p>
+                  </div>
+
+                  <div class="row wrap" style="gap:10px">
+                    <button type="submit" class="btn btn-primary" :class="envoi && 'is-loading'" :disabled="envoi">
+                      <i data-lucide="send" aria-hidden="true"></i>
+                      <span x-text="envoi ? 'Enregistrement…' : 'Enregistrer l’avis'"></span>
+                    </button>
+                    <span class="tiny text-muted">L’étudiant est notifié automatiquement.</span>
+                  </div>
+                </form>
+              </div>
+            </section>
+
+            <!-- Historique des avis -->
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Historique des avis</h2></div>
+              <div class="card-body">
+                <template x-if="avis.length === 0">
+                  <p class="small text-muted">Aucun avis rendu pour ce dossier.</p>
+                </template>
+                <div class="timeline" x-show="avis.length > 0">
+                  <template x-for="a in avis" :key="a.id_avis">
+                    <div class="tl-item" :class="a.decision === 'approuve' ? 'ok' : 'ko'">
+                      <span class="tl-dot" aria-hidden="true"></span>
+                      <div class="row wrap" style="gap:8px">
+                        <span x-html="SM.ui.badge('decision_avis', a.decision)"></span>
+                        <span class="tl-meta" x-text="SM.ui.fmtDateHeure(a.date_avis)"></span>
+                      </div>
+                      <div class="small text-2" style="margin-top:4px" x-text="a.commentaire"></div>
+                      <div class="tl-meta" x-text="'par ' + SM.ui.nomComplet(a.id_professeur)"></div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Colonne droite -->
+          <aside class="stack">
+            <section class="card">
+              <div class="card-body" style="text-align:center">
+                <div x-html="SM.ui.anneau(etudiant.taux_completude, 92)" style="margin:0 auto"></div>
+                <p class="strong" style="margin-top:8px">Complétude</p>
+                <p class="tiny text-muted" x-text="criteresFaits + ' critères sur 7'"></p>
+                <div class="stack" style="gap:7px;margin-top:12px;text-align:left">
+                  <template x-for="c in criteres" :key="c.cle">
+                    <div class="row" style="gap:8px;font-size:12px">
+                      <span class="puce" :class="c.fait ? 'puce-ok' : ''" aria-hidden="true"></span>
+                      <span :class="c.fait ? '' : 'text-muted'" x-text="c.label"></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Recherche de stage</h2></div>
+              <div class="card-body stack" style="gap:10px">
+                <div class="score-detail"><span>Disponibilité</span><span class="strong" x-text="etudiant.date_dispo_debut ? SM.ui.fmtDateCourt(etudiant.date_dispo_debut) + ' → ' + SM.ui.fmtDateCourt(etudiant.date_dispo_fin) : '—'"></span></div>
+                <div class="score-detail"><span>Durée</span><span class="strong" x-text="etudiant.duree_souhaitee ? etudiant.duree_souhaitee + ' mois' : '—'"></span></div>
+                <div class="score-detail"><span>Modalité</span><span class="strong" x-text="etudiant.modalite ? SM.label('modalite', etudiant.modalite) : '—'"></span></div>
+                <div class="score-detail"><span>Zones</span><span class="strong" x-text="etudiant.zones || '—'"></span></div>
+                <div>
+                  <div class="tile-label" style="margin-bottom:6px">Compétences</div>
+                  <div class="row wrap" style="gap:6px">
+                    <template x-for="c in competences" :key="c.id_competence">
+                      <span class="chip" x-text="c.libelle"></span>
+                    </template>
+                    <span class="tiny text-muted" x-show="competences.length === 0">Aucune compétence déclarée.</span>
+                  </div>
+                </div>
+                <div>
+                  <div class="tile-label" style="margin-bottom:4px">Présentation</div>
+                  <p class="small text-2" x-text="etudiant.presentation || 'Non renseignée.'"></p>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Candidatures</h2></div>
+              <div class="card-body" style="padding:0">
+                <template x-if="candidatures.length === 0">
+                  <p class="small text-muted" style="padding:16px">Aucune candidature pour l’instant.</p>
+                </template>
+                <template x-for="c in candidatures" :key="c.id_candidature">
+                  <div class="row" style="padding:11px 16px;border-bottom:1px solid var(--border);gap:8px">
+                    <div style="flex:1;min-width:0">
+                      <div class="strong" style="font-size:12.5px" x-text="SM.ui.offre(c.id_offre) ? SM.ui.offre(c.id_offre).intitule : ''"></div>
+                      <div class="tiny text-muted" x-text="SM.ui.entreprise(SM.ui.offre(c.id_offre).id_entreprise).nom"></div>
+                    </div>
+                    <span x-html="SM.ui.badge('statut_candidature', c.statut)"></span>
+                  </div>
+                </template>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2 class="section-title">Recommandations</h2></div>
+              <div class="card-body">
+                <template x-if="recommandations.length === 0">
+                  <p class="small text-muted">Aucune recommandation pour cet étudiant.</p>
+                </template>
+                <template x-for="r in recommandations" :key="r.id_recommandation">
+                  <div style="padding:8px 0;border-bottom:1px dashed var(--border)">
+                    <div class="row" style="gap:4px">
+                      <template x-for="n in 5" :key="n">
+                        <span class="etoile-sm" aria-hidden="true"
+                              :style="n <= r.note ? 'color:var(--warning)' : 'color:var(--border-strong)'">★</span>
+                      </template>
+                      <span class="tiny text-muted" style="margin-left:auto" x-text="r.periode"></span>
+                    </div>
+                    <p class="tiny text-2" style="margin-top:4px" x-text="r.commentaire"></p>
+                  </div>
+                </template>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+      </template>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-professeur.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Dossier étudiant (professeur)
+     [SIDATY]
+       GET   /api/etudiant/{id} + documents + avis + candidatures
+       PATCH /api/document/{id}          { statut }   (valider la pièce)
+       POST  /api/avis_pedagogique       { id_etudiant, id_document, decision, commentaire }
+                                         (id_professeur = auth()->id())
+     Après l'avis, mets à jour etudiant.etat_revue côté serveur
+     (approuve -> valide, corrections_demandees -> corrections_demandees).
+     L'id du professeur vient de auth()->id(), jamais du formulaire.
+     =================================================================== */
+  function pageDossier() {
+    return {
+      chargement: true,
+      user: null,
+      etudiant: null,
+      u: {},
+      universite: null,
+      programme: null,
+      cohorte: null,
+      niveau: null,
+      documents: [],
+      avis: [],
+      candidatures: [],
+      recommandations: [],
+      competences: [],
+      form: { id_document: '', decision: '', commentaire: '' },
+      erreurs: {},
+      envoi: false,
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        var params = new URLSearchParams(window.location.search);
+        var idEtu = params.get('id');
+        if (!idEtu) { this.chargement = false; return; }
+
+        var resE = await SM.api.etudiant.lire(idEtu);
+        if (!resE.ok) { this.chargement = false; return; }
+        this.etudiant = resE.data;
+        this.u = SM.ui.utilisateur(idEtu) || {};
+        this.universite = SM.ui.universite(this.etudiant.id_universite);
+        this.programme = SM.ui.programme(this.etudiant.id_programme);
+        this.cohorte = SM.ui.cohorte(this.etudiant.id_cohorte);
+        this.niveau = SM.ui.niveauEtudiant(idEtu);
+        this.competences = SM.ui.competencesEtudiant(idEtu);
+
+        await this.recharger();
+        this.chargement = false;
+      },
+
+      async recharger() {
+        var idEtu = this.etudiant.id_user;
+        var res = await Promise.all([
+          SM.api.document.lister({ id_etudiant: idEtu }),
+          SM.api.avis_pedagogique.lister({ id_etudiant: idEtu }),
+          SM.api.candidature.lister({ id_etudiant: idEtu }),
+          SM.api.recommandation.lister({ id_etudiant: idEtu })
+        ]);
+        this.documents = res[0].data || [];
+        this.avis = (res[1].data || []).sort(function (a, b) { return new Date(b.date_avis) - new Date(a.date_avis); });
+        this.candidatures = res[2].data || [];
+        this.recommandations = res[3].data || [];
+      },
+
+      get docsEnAttente() { return this.documents.filter(function (d) { return d.statut === 'a_valider'; }).length; },
+
+      get criteres() { return SM.ui.criteresCompletude(this.etudiant); },
+
+      get criteresFaits() { return this.criteres.filter(function (c) { return c.fait; }).length; },
+
+      allerAvis: function () {
+        var cible = document.getElementById('avis');
+        if (cible) cible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      },
+
+      async validerPiece(d) {
+        var res = await SM.api.document.modifier(d.id_document, { statut: 'validee' });
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        await this.recharger();
+        SM.ui.toast('Pièce validée.', 'success');
+      },
+
+      async demanderCorrection(d) {
+        var ok = await SM.ui.confirmer({
+          titre: 'Demander une correction ?',
+          message: '<p>La pièce « <strong>' + SM.label('type_document', d.type) + '</strong> » repassera en « à transmettre ».</p><p style="margin-top:8px">Pensez à préciser la correction attendue dans votre avis.</p>',
+          confirmer: 'Demander la correction',
+          danger: true
+        });
+        if (!ok) return;
+        var res = await SM.api.document.modifier(d.id_document, { statut: 'a_transmettre' });
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        await this.recharger();
+        SM.ui.toast('Correction demandée à l’étudiant.', 'success');
+      },
+
+      async envoyerAvis() {
+        this.erreurs = {};
+        if (!this.form.decision) this.erreurs.decision = 'Choisissez une décision.';
+        this.erreurs.commentaire = SM.valid.commentaire(this.form.commentaire);
+        if (this.form.decision === 'corrections_demandees' && !String(this.form.commentaire || '').trim()) {
+          this.erreurs.commentaire = 'Expliquez les corrections attendues à l’étudiant.';
+        }
+        if (!SM.valid.estValide(this.erreurs)) return;
+
+        this.envoi = true;
+        /* [SIDATY] POST /api/avis_pedagogique */
+        var res = await SM.api.envoyerAvis({
+          id_etudiant: this.etudiant.id_user,
+          id_document: this.form.id_document ? Number(this.form.id_document) : null,
+          decision: this.form.decision,
+          commentaire: this.form.commentaire || null
+        });
+        this.envoi = false;
+
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+
+        var resE = await SM.api.etudiant.lire(this.etudiant.id_user);
+        this.etudiant = resE.data;
+        this.form = { id_document: '', decision: '', commentaire: '' };
+        await this.recharger();
+        SM.ui.toast(res.message, 'success');
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'professeur',
+    page: 'etudiants',
+    titre: 'Dossier étudiant',
+    sousTitre: 'Contrôle des pièces et avis'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>

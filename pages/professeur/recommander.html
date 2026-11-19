@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recommander un étudiant — StageMatch</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../../css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<div class="app-shell">
+  <aside id="app-sidebar" class="sidebar"></aside>
+  <div class="app-main">
+    <div id="app-header"></div>
+
+    <main id="contenu" class="page" x-data="pageRecommander()" x-init="init()">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Recommander un étudiant</h1>
+          <p class="page-subtitle">La recommandation complète le dossier : elle est visible par les entreprises et distingue un étudiant que vous suivez.</p>
+        </div>
+        <a class="btn btn-secondary" href="etudiants.html">Étudiants suivis</a>
+      </div>
+
+      <div class="cols-2-1">
+        <section class="card">
+          <div class="card-head"><h2 class="section-title">Nouvelle recommandation</h2></div>
+          <div class="card-body">
+            <form @submit.prevent="envoyer()" novalidate class="stack" style="gap:16px">
+
+              <div class="field">
+                <label class="label" for="id_etudiant">Étudiant <span class="req" aria-hidden="true">*</span></label>
+                <!-- [BDD] recommandation.id_etudiant -> etudiant.id_user -->
+                <select class="select" id="id_etudiant" name="id_etudiant" x-model="form.id_etudiant">
+                  <option value="">Choisir un étudiant…</option>
+                  <template x-for="e in etudiants" :key="e.id_user">
+                    <option :value="e.id_user" x-text="e.nomComplet + ' — ' + e.programme"></option>
+                  </template>
+                </select>
+                <p class="erreur" x-show="erreurs.id_etudiant" x-cloak>
+                  <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.id_etudiant"></span>
+                </p>
+              </div>
+
+              <fieldset>
+                <legend>Note <span class="req" aria-hidden="true">*</span></legend>
+                <div class="row" style="gap:4px" role="radiogroup" aria-label="Note de 1 à 5">
+                  <template x-for="n in [1, 2, 3, 4, 5]" :key="n">
+                    <button type="button" role="radio" :aria-checked="form.note === n"
+                            :aria-label="n + ' sur 5'" @click="form.note = n" class="icon-btn">
+                      <span class="etoile" aria-hidden="true"
+                            :style="n <= form.note ? 'color:var(--warning)' : 'color:var(--border-strong)'">★</span>
+                    </button>
+                  </template>
+                  <span class="small text-muted" style="margin-left:8px"
+                        x-text="form.note ? form.note + ' / 5' : 'Aucune note'"></span>
+                </div>
+                <p class="erreur" x-show="erreurs.note" x-cloak>
+                  <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.note"></span>
+                </p>
+              </fieldset>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label class="label" for="periode">Période <span class="req" aria-hidden="true">*</span></label>
+                  <!-- [BDD] recommandation.periode VARCHAR(50) -->
+                  <input class="input" id="periode" name="periode" x-model="form.periode" placeholder="2025-2026">
+                  <p class="erreur" x-show="erreurs.periode" x-cloak>
+                    <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.periode"></span>
+                  </p>
+                </div>
+                <div class="field">
+                  <label class="label" for="note-libre">Valeur de la note</label>
+                  <input class="input" id="note-libre" :value="form.note ? form.note + ' / 5' : '—'" disabled>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="label" for="commentaire">Commentaire</label>
+                <!-- [BDD] recommandation.commentaire VARCHAR(500) -->
+                <textarea class="textarea" id="commentaire" name="commentaire" rows="5" maxlength="500"
+                          x-model="form.commentaire" :aria-invalid="!!erreurs.commentaire"
+                          placeholder="Autonomie, sérieux, compétences observées…"></textarea>
+                <p class="help" x-text="(form.commentaire ? form.commentaire.length : 0) + ' / 500 caractères'"></p>
+                <p class="erreur" x-show="erreurs.commentaire" x-cloak>
+                  <i data-lucide="alert-circle" aria-hidden="true"></i><span x-text="erreurs.commentaire"></span>
+                </p>
+              </div>
+
+              <div class="row wrap" style="gap:10px">
+                <button type="submit" class="btn btn-primary" :class="envoi && 'is-loading'" :disabled="envoi">
+                  <i data-lucide="star" aria-hidden="true"></i>
+                  <span x-text="envoi ? 'Enregistrement…' : 'Enregistrer la recommandation'"></span>
+                </button>
+                <button type="button" class="btn btn-secondary" @click="reinitialiser()">Réinitialiser</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <aside class="stack">
+          <section class="card">
+            <div class="card-head"><h2 class="section-title">Aperçu</h2></div>
+            <div class="card-body">
+              <template x-if="!etudiantChoisi">
+                <p class="small text-muted">Sélectionnez un étudiant pour voir l’aperçu de la recommandation.</p>
+              </template>
+              <template x-if="etudiantChoisi">
+                <div>
+                  <div class="row" style="gap:10px;margin-bottom:10px">
+                    <span class="avatar" aria-hidden="true" x-text="SM.ui.initiales(etudiantChoisi.prenom, etudiantChoisi.nom)"></span>
+                    <div>
+                      <div class="strong" x-text="etudiantChoisi.prenom + ' ' + etudiantChoisi.nom"></div>
+                      <div class="tiny text-muted" x-text="etudiantChoisi.programme + ' · ' + etudiantChoisi.matricule"></div>
+                    </div>
+                  </div>
+                  <div class="row" style="gap:3px">
+                    <template x-for="n in 5" :key="n">
+                      <span class="etoile" aria-hidden="true"
+                            :style="n <= form.note ? 'color:var(--warning)' : 'color:var(--border-strong)'">★</span>
+                    </template>
+                    <span class="tiny text-muted" style="margin-left:6px" x-text="form.periode ? 'Période ' + form.periode : ''"></span>
+                  </div>
+                  <p class="small text-2" style="margin-top:10px;white-space:pre-line"
+                     x-text="form.commentaire || 'Votre commentaire apparaîtra ici.'"></p>
+                  <p class="tiny text-muted" style="margin-top:10px" x-text="'Par ' + (user ? user.prenom + ' ' + user.nom : '')"></p>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Mes recommandations</h2>
+              <span class="badge badge-neutral" x-text="existantes.length"></span>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="existantes.length === 0">
+                <p class="small text-muted" style="padding:16px">Aucune recommandation publiée.</p>
+              </template>
+              <template x-for="r in existantes" :key="r.id_recommandation">
+                <div style="padding:11px 16px;border-bottom:1px solid var(--border)">
+                  <div class="row" style="gap:8px">
+                    <span class="strong" style="font-size:12.5px" x-text="SM.ui.nomComplet(r.id_etudiant)"></span>
+                    <span class="badge badge-warning" style="margin-left:auto" x-text="r.note + '/5'"></span>
+                  </div>
+                  <p class="tiny text-muted" x-text="r.periode"></p>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <div class="aide">
+            <i data-lucide="info" aria-hidden="true"></i>
+            <div>Une recommandation ne remplace pas l’avis pédagogique : elle est destinée aux entreprises, l’avis sert à valider le dossier.</div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../../js/constants.js"></script>
+<script src="../../js/mock-data.js"></script>
+<script src="../../js/api.js"></script>
+<script src="../../js/validation.js"></script>
+<script src="../../js/ui.js"></script>
+<script src="../../partials/header.js"></script>
+<script src="../../partials/sidebar-professeur.js"></script>
+<script src="../../js/layout.js"></script>
+<script>
+  /* ===================================================================
+     Recommandation (professeur)
+     [SIDATY] POST /api/recommandation
+       { id_etudiant, note, commentaire, periode }   (id_professeur = auth()->id())
+     CHECK ck_recommandation_note : note BETWEEN 1 AND 5.
+     =================================================================== */
+  function pageRecommander() {
+    return {
+      chargement: true,
+      user: null,
+      etudiants: [],
+      existantes: [],
+      form: { id_etudiant: '', note: 0, periode: '2025-2026', commentaire: '' },
+      erreurs: {},
+      envoi: false,
+
+      async init() {
+        this.user = SM.session.utilisateur();
+        var res = await Promise.all([
+          SM.api.cohorte.lister({ id_professeur: this.user.id_user }),
+          SM.api.recommandation.lister({ id_professeur: this.user.id_user })
+        ]);
+        var ids = (res[0].data || []).map(function (c) { return Number(c.id_cohorte); });
+        var moi = this;
+        this.etudiants = (SM.db.etudiant || [])
+          .filter(function (e) { return ids.indexOf(Number(e.id_cohorte)) !== -1; })
+          .map(function (e) {
+            var u = SM.ui.utilisateur(e.id_user);
+            var p = SM.ui.programme(e.id_programme);
+            return {
+              id_user: e.id_user,
+              prenom: u ? u.prenom : '', nom: u ? u.nom : '',
+              nomComplet: u ? u.prenom + ' ' + u.nom : '',
+              programme: p ? p.nom : '', matricule: e.matricule
+            };
+          });
+        this.existantes = (res[1].data || []).sort(function (a, b) {
+          return a.note - b.note;
+        }).reverse();
+
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('id')) this.form.id_etudiant = Number(params.get('id'));
+
+        this.chargement = false;
+      },
+
+      get etudiantChoisi() {
+        var id = Number(this.form.id_etudiant);
+        return this.etudiants.find(function (e) { return e.id_user === id; }) || null;
+      },
+
+      reinitialiser() {
+        this.form = { id_etudiant: '', note: 0, periode: '2025-2026', commentaire: '' };
+        this.erreurs = {};
+      },
+
+      async envoyer() {
+        this.erreurs = {};
+        if (!this.form.id_etudiant) this.erreurs.id_etudiant = 'Choisissez l’étudiant à recommander.';
+        this.erreurs.note = SM.valid.note(this.form.note);
+        this.erreurs.periode = SM.valid.requis(this.form.periode, 'La période');
+        this.erreurs.commentaire = SM.valid.commentaire(this.form.commentaire);
+        if (!SM.valid.estValide(this.erreurs)) return;
+
+        this.envoi = true;
+        var res = await SM.api.recommander({
+          id_etudiant: Number(this.form.id_etudiant),
+          note: Number(this.form.note),
+          commentaire: this.form.commentaire || null,
+          periode: this.form.periode
+        });
+        this.envoi = false;
+
+        if (!res.ok) { SM.ui.toast(res.message, 'error'); return; }
+        SM.ui.toast('Recommandation enregistrée.', 'success');
+
+        var resReco = await SM.api.recommandation.lister({ id_professeur: this.user.id_user });
+        this.existantes = (resReco.data || []).slice().reverse();
+        this.reinitialiser();
+      }
+    };
+  }
+
+  SM.layout.monter({
+    role: 'professeur',
+    page: 'recommander',
+    titre: 'Recommander un étudiant',
+    sousTitre: 'Avis de valeur'
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</body>
+</html>
