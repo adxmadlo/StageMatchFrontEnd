@@ -131,6 +131,30 @@
         </div>
 
         <div class="stack">
+          <!-- Prochains entretiens : ce que la planification depuis un dossier produit. -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Prochains entretiens</h2>
+              <span class="badge badge-neutral" x-text="prochainsEntretiens.length"></span>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="prochainsEntretiens.length === 0">
+                <p class="small text-muted" style="padding:16px">Aucun entretien à venir. Planifiez-en depuis un dossier candidat.</p>
+              </template>
+              <template x-for="e in prochainsEntretiens" :key="e.id_entretien">
+                <a :href="'candidat.html?id=' + e.id_candidature" class="notif-item" style="text-decoration:none;color:inherit">
+                  <i data-lucide="calendar-clock" aria-hidden="true"></i>
+                  <span style="flex:1;min-width:0">
+                    <span class="strong" style="display:block;font-size:12.5px" x-text="nomCandidat(e)"></span>
+                    <span class="tiny text-muted" x-text="SM.ui.fmtDateHeure(e.date_heure)"></span>
+                    <span class="tiny text-muted" style="display:block" x-text="e.lieu"></span>
+                  </span>
+                  <i data-lucide="arrow-right" aria-hidden="true"></i>
+                </a>
+              </template>
+            </div>
+          </section>
+
           <section class="card">
             <div class="card-head"><h2 class="section-title">Offres à surveiller</h2></div>
             <div class="card-body" style="padding:0">
@@ -223,6 +247,22 @@
       get offresPubliees() { return this.offres.filter(function (o) { return o.etat === 'publie'; }).length; },
       get aExaminer() { return this.candidatures.filter(function (c) { return c.statut === 'en_attente'; }).length; },
       get acceptes() { return this.candidatures.filter(function (c) { return c.statut === 'accepte'; }).length; },
+
+      /* Entretiens à venir, du plus proche au plus lointain. */
+      get prochainsEntretiens() {
+        var limite = Date.now();
+        return this.entretiens
+          .filter(function (e) { return new Date(String(e.date_heure).replace(' ', 'T')).getTime() >= limite; })
+          .sort(function (a, b) {
+            return new Date(String(a.date_heure).replace(' ', 'T')) - new Date(String(b.date_heure).replace(' ', 'T'));
+          })
+          .slice(0, 3);
+      },
+
+      nomCandidat: function (e) {
+        var c = this.candidatures.find(function (x) { return Number(x.id_candidature) === Number(e.id_candidature); });
+        return c ? SM.ui.nomComplet(c.id_etudiant) : 'Candidat';
+      },
 
       get nouveauThisWeek() {
         var limite = Date.now() - 7 * 86400000;

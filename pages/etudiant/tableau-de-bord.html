@@ -220,6 +220,30 @@
             </div>
           </section>
 
+          <!-- Mes entretiens -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="section-title">Mes entretiens</h2>
+              <a class="btn btn-ghost btn-sm" href="candidatures.html">Suivi</a>
+            </div>
+            <div class="card-body" style="padding:0">
+              <template x-if="mesEntretiens.length === 0">
+                <p class="small text-muted" style="padding:16px">Aucun entretien planifié pour l’instant.</p>
+              </template>
+              <template x-for="e in mesEntretiens" :key="e.id_entretien">
+                <div class="notif-item">
+                  <i data-lucide="calendar-clock" aria-hidden="true"></i>
+                  <span style="flex:1;min-width:0">
+                    <span class="strong" style="display:block;font-size:12.5px" x-text="SM.ui.fmtDateHeure(e.date_heure)"></span>
+                    <span class="tiny text-muted" style="display:block" x-text="offreEntretien(e)"></span>
+                    <span class="tiny text-muted" x-text="e.lieu"></span>
+                    <span class="tiny text-muted" style="display:block" x-show="e.intervenants" x-text="e.intervenants"></span>
+                  </span>
+                </div>
+              </template>
+            </div>
+          </section>
+
           <!-- Notifications -->
           <section class="card">
             <div class="card-head"><h2 class="section-title">Notifications</h2></div>
@@ -272,6 +296,7 @@
       offres: [],
       candidatures: [],
       choix: [],
+      entretiens: [],
       notifications: [],
 
       async init() {
@@ -283,7 +308,8 @@
           SM.api.offre.lister({ etat: 'publie' }),
           SM.api.candidature.lister({ id_etudiant: id }),
           SM.api.choix_stage.lister({ id_etudiant: id }),
-          SM.api.notification.lister({ id_user: id })
+          SM.api.notification.lister({ id_user: id }),
+          SM.api.entretien.lister()
         ]);
 
         this.etudiant = resultats[0].data;
@@ -292,6 +318,12 @@
         this.notifications = (resultats[4].data || [])
           .sort(function (a, b) { return new Date(b.date_creation) - new Date(a.date_creation); })
           .slice(0, 4);
+
+        /* Un étudiant ne voit que les entretiens de SES candidatures. */
+        var mesCandidatures = this.candidatures.map(function (c) { return Number(c.id_candidature); });
+        this.entretiens = (resultats[5].data || []).filter(function (e) {
+          return mesCandidatures.indexOf(Number(e.id_candidature)) !== -1;
+        });
 
         /* On ne garde que les offres encore ouvertes (date limite à venir). */
         var limite = new Date().toISOString().slice(0, 10);
@@ -312,6 +344,23 @@
       },
       get enAttente() { return this.candidatures.filter(function (c) { return c.statut === 'en_attente'; }).length; },
       get propositions() { return this.choix.filter(function (c) { return c.statut === 'en_attente' || c.statut === 'confirme'; }); },
+
+      /* Entretiens à venir, du plus proche au plus lointain. */
+      get mesEntretiens() {
+        var limite = Date.now();
+        return this.entretiens
+          .filter(function (e) { return new Date(String(e.date_heure).replace(' ', 'T')).getTime() >= limite; })
+          .sort(function (a, b) {
+            return new Date(String(a.date_heure).replace(' ', 'T')) - new Date(String(b.date_heure).replace(' ', 'T'));
+          })
+          .slice(0, 3);
+      },
+
+      offreEntretien: function (e) {
+        var c = this.candidatures.find(function (x) { return Number(x.id_candidature) === Number(e.id_candidature); });
+        var o = c ? SM.ui.offre(c.id_offre) : null;
+        return o ? o.intitule : '';
+      },
       get recommandees() { return this.offres.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 3); },
 
       get echeances() {

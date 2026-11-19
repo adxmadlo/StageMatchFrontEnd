@@ -137,12 +137,16 @@
                         <span :style="'width:' + c.score + '%'" :class="c.score >= 75 ? 'progress-success' : (c.score < 50 ? 'progress-warn' : '')"></span>
                       </div>
                     </div>
-                    <div class="tile" x-show="entretien(c)">
-                      <div class="tile-label">Entretien</div>
-                      <div class="tile-value" x-text="SM.ui.fmtDateHeure(entretien(c).date_heure)"></div>
-                      <p class="small text-muted" x-text="entretien(c).lieu"></p>
-                      <p class="tiny text-muted" x-show="entretien(c).intervenants" x-text="entretien(c).intervenants"></p>
-                    </div>
+                    <!-- x-if et non x-show : sans entretien, les expressions
+                         internes lisaient undefined et levaient une exception. -->
+                    <template x-if="entretien(c)">
+                      <div class="tile">
+                        <div class="tile-label">Entretien</div>
+                        <div class="tile-value" x-text="SM.ui.fmtDateHeure(entretien(c).date_heure)"></div>
+                        <p class="small text-muted" x-text="entretien(c).lieu"></p>
+                        <p class="tiny text-muted" x-show="entretien(c).intervenants" x-text="entretien(c).intervenants"></p>
+                      </div>
+                    </template>
                     <div class="tile" x-show="c.statut === 'accepte'">
                       <div class="tile-label">Proposition reçue</div>
                       <p class="small" style="margin:4px 0 8px">Vous pouvez confirmer ou décliner ce stage dans « Mon stage ».</p>

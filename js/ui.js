@@ -264,11 +264,34 @@ SM.ui = (function () {
       .replace(/\{\{\s*competences\s*\}\}/gi, d.competences || '');
   }
 
+  /* Le presse-papiers est refusé hors contexte sécurisé, quand l'onglet n'a pas
+     le focus ou sans geste utilisateur. On retombe alors sur la zone de texte
+     classique, sinon le lien serait perdu. */
+  function copierViaZoneTexte(texte) {
+    try {
+      var zone = document.createElement('textarea');
+      zone.value = texte;
+      zone.setAttribute('readonly', '');
+      zone.style.position = 'fixed';
+      zone.style.top = '-1000px';
+      zone.style.opacity = '0';
+      document.body.appendChild(zone);
+      zone.select();
+      var okCopie = document.execCommand('copy');
+      zone.remove();
+      return okCopie;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function copier(texte) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(texte).then(function () { return true; }).catch(function () { return false; });
+      return navigator.clipboard.writeText(texte)
+        .then(function () { return true; })
+        .catch(function () { return copierViaZoneTexte(texte); });
     }
-    return Promise.resolve(false);
+    return Promise.resolve(copierViaZoneTexte(texte));
   }
 
   return {

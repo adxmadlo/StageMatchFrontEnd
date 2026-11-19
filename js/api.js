@@ -200,6 +200,18 @@ function emailExiste(email, saufId) {
   });
 }
 
+/* [REGLE] RG-10 : une entreprise n'écrit que sur les candidatures issues de
+   SES offres. Le mock le vérifie ici comme le fera ton middleware Laravel :
+   le front cache des boutons, il ne protège rien. */
+function candidatureDeLEntreprise(idCandidature) {
+  var cand = trouver('candidature', 'id_candidature', idCandidature);
+  if (!cand) return null;
+  var offre = trouver('offre', 'id_offre', cand.id_offre);
+  var auteur = trouver('utilisateur', 'id_user', idSession());
+  if (!offre || !auteur || !auteur.id_entreprise) return null;
+  return String(offre.id_entreprise) === String(auteur.id_entreprise) ? cand : null;
+}
+
 /* ------------------------------------------------------------------ */
 /* LA fonction réseau — tout passe par elle                            */
 /* ------------------------------------------------------------------ */
@@ -532,6 +544,43 @@ function routeurMock(methode, chemin, corps, params) {
     invRenvoi.statut = 'en_attente';
     sauverBaseDemo();
     return ok(copie(invRenvoi), 'Invitation renvoyée.');
+  }
+
+  /* ---------------- Entretien (entreprise) ---------------- */
+  if (ressource === 'entretien' && methode === 'POST') {
+    var candEnt = candidatureDeLEntreprise(c.id_candidature);
+    if (!candEnt) return ko('Candidature introuvable pour votre entreprise.');
+    var dateHeure = String(c.date_heure || '').trim();
+    if (!dateHeure) return ko('La date et l’heure de l’entretien sont obligatoires.');
+    if (!String(c.lieu || '').trim()) return ko('Le lieu de l’entretien est obligatoire.');
+    if (new Date(dateHeure.replace(' ', 'T')) <= new Date()) {
+      return ko('Planifiez l’entretien à une date future.');
+    }
+    var entretienCree = {
+      id_entretien: suivantId('entretien'), id_candidature: nombre(candEnt.id_candidature),
+      date_heure: dateHeure, lieu: String(c.lieu).trim(),
+      intervenants: c.intervenants ? String(c.intervenants).trim() : null
+    };
+    _db.entretien.push(entretienCree);
+    /* [REGLE] L'étudiant est notifié par le serveur, jamais par le front. */
+    ajouterNotification(candEnt.id_etudiant,
+      'Entretien planifié le ' + dateHeure.slice(8, 10) + '/' + dateHeure.slice(5, 7) + ' à ' + dateHeure.slice(11, 16) + ' — ' + entretienCree.lieu);
+    sauverBaseDemo();
+    return ok(copie(entretienCree), 'Entretien planifié. L’étudiant est notifié.');
+  }
+
+  /* ---------------- Notes internes (entreprise) ---------------- */
+  if (ressource === 'note_interne' && methode === 'POST') {
+    var candNote = candidatureDeLEntreprise(c.id_candidature);
+    if (!candNote) return ko('Candidature introuvable pour votre entreprise.');
+    if (!String(c.contenu || '').trim()) return ko('La note ne peut pas être vide.');
+    var noteCreee = {
+      id_note: suivantId('note_interne'), id_candidature: nombre(candNote.id_candidature),
+      contenu: String(c.contenu).trim(), id_auteur: nombre(idSession()), date_creation: maintenant()
+    };
+    _db.note_interne.push(noteCreee);
+    sauverBaseDemo();
+    return ok(copie(noteCreee), 'Note ajoutée.');
   }
 
   /* ---------------- CRUD générique par table ---------------- */
