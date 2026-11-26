@@ -1,8 +1,8 @@
 # StageMatch — Rapport de projet (front statique)
 
-**Date :** 18 novembre 2026
+**Date :** 18 novembre 2026 — mis à jour le 26 novembre 2026
 **Périmètre :** front-end statique complet, sans backend, destiné à être branché sur Laravel + MySQL par Sidaty.
-**État :** livré, testé sur les parcours critiques, aucun commit Git effectué.
+**État :** livré, testé sur les parcours critiques, versionné localement (commits `b12450a`, `75e47ce`), **aucun push**.
 
 ---
 
@@ -40,10 +40,10 @@ Pas de vraie authentification, pas de hash, pas de token, pas de PDF réel, pas 
 |---|---|
 | Écrans HTML | **24** (`pages/`) |
 | Tables mockées | **26** (`js/mock-data.js`) |
-| Lignes de code au total | **11 093** |
-| Tags `[SIDATY]` | 54 |
+| Lignes de code au total | **11 258** |
+| Tags `[SIDATY]` | 55 |
 | Tags `[BDD]` | 84 |
-| Tags `[REGLE]` | 20 |
+| Tags `[REGLE]` | 22 |
 
 Répartition des écrans :
 
@@ -60,16 +60,16 @@ index.html                  → redirection vers la connexion (24 lignes)
 css/app.css                 → design system complet, 598 lignes
 js/constants.js             → tous les ENUM SQL + libellés FR (215)
 js/mock-data.js             → 26 tables en dur (488)
-js/api.js                   → l'adaptateur : USE_MOCK, requete(), routeur mock (736)
+js/api.js                   → l'adaptateur : USE_MOCK, requete(), routeur mock (785)
 js/validation.js            → règles de confort FR, miroir des CHECK (137)
-js/ui.js                    → dates, badges, anneau de score, toasts, dialogues (313)
+js/ui.js                    → dates, badges, anneau de score, toasts, dialogues (336)
 js/layout.js                → header/sidebar/thème/sessions de démo (340)
 partials/header.js          → header (101)
 partials/sidebar-*.js       → 1 sidebar par rôle (167 au total)
-README_SIDATY.md            → doc de passation (≈300 lignes)
+README_SIDATY.md            → doc de passation (192 lignes)
 ```
 
-Le gros du code est concentré dans `js/api.js` (736 lignes) et `css/app.css` (598 lignes) : c'est volontaire, ce sont les deux seuls fichiers que Sidaty peut ignorer ou remplacer d'un bloc.
+Le gros du code est concentré dans `js/api.js` (785 lignes) et `css/app.css` (598 lignes) : c'est volontaire, ce sont les deux seuls fichiers que Sidaty peut ignorer ou remplacer d'un bloc.
 
 ### 2.3 Le design system
 
@@ -134,7 +134,7 @@ Le projet a été mené en **lots verticaux**, pas en couches horizontales. Chaq
 | 4 | Parcours entreprise : dashboard, offres, candidatures, candidat | Livré + testé (statuts, recommandation) |
 | 5 | Parcours admin : dashboard, utilisateurs, référentiels, stages | Livré + testé |
 | 6 | Passation : `README_SIDATY.md`, `serve.json`, nettoyage | Livré |
-| 7 | Campagne de tests des flux restants + correctifs | Livré |
+| 7 | Campagne de tests des flux restants + correctifs | Livré + testé |
 
 ### 4.2 La boucle de test, concrètement
 
@@ -186,6 +186,34 @@ Le mock persiste dans `localStorage`. Après une modification de `mock-data.js`,
 ### 5.6 Le faux positif de la console
 
 Un avertissement Tailwind CDN subsiste (« should not be used in production »). Il est **normal et attendu** : c'est le prix du zéro-build. Il ne faut pas le confondre avec une erreur applicative. La console a été vérifiée propre à chaque lot, hors cet avertissement.
+
+### 5.7 La notification d'entretien manquante
+
+**Symptôme.** Planifier un entretien créait bien la ligne `entretien` (`id_candidature`, `date_entretien`, `lieu`, `mode`), mais aucune `notification` n'arrivait au candidat. L'objet métier existait, le signal à l'utilisateur non : un flux à moitié correct, donc invisible en démonstration.
+
+**Diagnostic.** Dans le routeur mock, le cas `POST /entretien` insérait l'entretien puis s'arrêtait. Seul le changement de statut écrivait une notification, alors que la procédure SQL, elle, notifie sur les deux chemins. C'était un oubli de reproduction, pas un choix.
+
+**Correctif.** Ajout de l'écriture `notification` dans le cas `POST /entretien`, adressée à l'**étudiant de la candidature** — jamais à l'entreprise qui planifie. Vérifié en base : 1 entretien + 1 notification correctement liée, et l'entretien apparaît désormais sur les deux tableaux de bord concernés (voir 7.3).
+
+**La leçon.** Un flux se valide sur *toutes* ses écritures, pas seulement sur l'objet principal. Un entretien planifié sans notification est un bug silencieux : rien ne casse, l'utilisateur n'est simplement jamais prévenu.
+
+### 5.8 Le trou RG-10 sur les notes internes et les entretiens
+
+**Symptôme.** Le garde-fou de périmètre (RG-10 : une entreprise n'agit que sur **ses** candidatures) était appliqué aux candidatures, mais pas aux deux routes ajoutées ensuite — `POST /note_interne` et `POST /entretien`. En fournissant un `id_candidature` hors périmètre, rien ne s'y opposait.
+
+**Diagnostic.** La vérification d'appartenance vivait dans les méthodes de page : le lien était masqué, la route restait ouverte. C'est exactement le pattern « sécurité dans l'interface » que ce projet s'interdit par ailleurs.
+
+**Correctif.** Le contrôle a été déplacé **dans le mock**, via `candidatureDeLEntreprise()`, donc sur le chemin d'écriture lui-même. Testé en envoyant une note puis un entretien sur une candidature d'une autre entreprise : refus, aucune ligne créée. Le mock devient ici un garde-fou, comme pour l'identité (§ 6.2).
+
+**La leçon.** Une règle posée dans l'écran disparaît à la première nouvelle page — c'est précisément ce qui s'est produit. Le mock doit porter la règle, pas le bouton.
+
+### 5.9 Six `TypeError` Alpine sur les candidatures étudiant
+
+**Symptôme.** `pages/etudiant/candidatures.html` levait six `TypeError` au chargement, sans rien casser visuellement : des expressions lisant `candidatures[0].offre.titre` avant l'arrivée des données.
+
+**Diagnostic.** Alpine évalue les expressions du gabarit au premier rendu, quand la liste est encore vide. Les blocs en `x-show` évaluent leur contenu même cachés : la garde manquait.
+
+**Correctif.** Passage des blocs concernés en `<template x-if>`, qui ne rend rien tant que la condition est fausse. Console propre après correctif, comportement d'affichage inchangé.
 
 ---
 
@@ -249,17 +277,29 @@ Un slogan a été proposé (« Le stage qui vous correspond. ») mais **n'a pas 
 
 - `node --check` sur les 8 fichiers JS et les 5 partials → OK.
 - Console navigateur → propre, hors l'avertissement Tailwind CDN attendu.
-- Données de démo réinitialisées, session effacée, aperçu laissé sur `connexion.html`.
+- Données de démo réinitialisées avant la campagne ; session et aperçu laissés sur `pages/admin/tableau-de-bord.html`.
+- Les quatre tableaux de bord (étudiant, professeur, entreprise, admin) chargés un par un : aucune erreur console, seulement l'avertissement Tailwind.
 
-### 7.3 Ce qui n'est PAS testé (à dire clairement)
+### 7.3 Les quatre flux restants, testés
 
-- **La copie du lien d'invitation dans le presse-papiers** (`navigator.clipboard` dépend des permissions du navigateur).
-- **La planification d'entretien** (formulaire présent, flux non exercé de bout en bout).
-- **Les notes internes entreprise** (même remarque).
-- **Les filtres, un par un**, sur les listes.
-- **Le rendu visuel des dialogues** (testés fonctionnellement, pas esthétiquement).
-- **Aucun test sur mobile / responsive réel**, seulement des classes Tailwind responsive.
-- **Aucun test d'accessibilité automatisé** (pas de Lighthouse, pas d'axe).
+Ces quatre points étaient les seules zones grises déclarées dans la version précédente de ce rapport. Ils ont été exercés de bout en bout, avec lecture des écritures dans `SM.db`.
+
+| Flux | Ce qui a été exercé | Résultat |
+|---|---|---|
+| **Copie du lien d'invitation** | `navigator.clipboard.writeText` refusé par le navigateur ; repli `copierViaZoneTexte()` (`execCommand`) ajouté puis vérifié | **OK après correctif** — le lien est copié dans les deux cas |
+| **Planification d'entretien** | Date passée refusée par la validation ; date future créée ; notification à l'étudiant vérifiée ; entretien visible sur les tableaux de bord étudiant et entreprise | **OK après correctif** (§ 5.7) |
+| **Notes internes entreprise** | `id_auteur` dérivé de la session, jamais du corps de requête ; note sur une candidature hors périmètre refusée, aucune ligne créée | **OK après correctif** (§ 5.8) |
+| **Filtres des listes** | 6 listes, compteurs et tris comparés aux données réelles | **OK** |
+
+Deux bugs réels ont été trouvés par cette campagne — la notification d'entretien manquante et le trou RG-10 — et un troisième, plus visible, sur la page candidatures étudiant (§ 5.9). C'est le meilleur argument pour avoir exercé ces flux plutôt que de les déclarer « probablement bons ».
+
+### 7.4 Ce qui reste non testé
+
+- **Le rendu visuel des dialogues** : testés fonctionnellement, pas esthétiquement.
+- **Le responsive réel** : uniquement des classes Tailwind, aucun test sur une largeur d'écran physique.
+- **L'accessibilité automatisée** : pas de Lighthouse, pas d'axe. Seules les bases sont en place (`aria-invalid`, `role="status"`, focus visible).
+- **L'upload réel** : le fichier est validé côté front (type, taille) mais aucun multipart n'existe sans backend.
+- **La concurrence** : `localStorage` ne permet pas de tester deux sessions simultanées.
 
 Ces points ne sont pas des dettes cachées : ils sont listés ici pour être tranchés, pas découverts.
 
@@ -267,13 +307,13 @@ Ces points ne sont pas des dettes cachées : ils sont listés ici pour être tra
 
 ## 8. Limites structurelles du livrable
 
-1. **Le front ne protège rien.** Il cache des liens, il ne vérifie aucune autorisation. RG-10 (autorisation par rôle et par périmètre) est **entièrement à la charge du serveur**. C'est écrit dans le README, mais ça mérite d'être répété : un étudiant qui tape l'URL d'un autre dossier doit être bloqué par Laravel, pas par le HTML.
+1. **Le front ne protège rien.** Il cache des liens, il ne vérifie aucune autorisation. RG-10 (autorisation par rôle et par périmètre) est **entièrement à la charge du serveur**. C'est écrit dans le README, mais ça mérite d'être répété : un étudiant qui tape l'URL d'un autre dossier doit être bloqué par Laravel, pas par le HTML. Depuis le dernier lot, le mock applique lui-même le contrôle d'appartenance sur les notes internes et les entretiens (§ 5.8) — mais c'est un garde-fou de démonstration, **pas** une sécurité.
 2. **Le mock duplique de la logique métier.** Procédures, triggers et score sont rejoués en JS. Toute divergence future entre le mock et le SQL produira des écrans qui « marchent » en démo et cassent en prod. C'est le risque numéro un de cette approche.
 3. **Pas de tests automatisés.** La couverture repose sur des campagnes manuelles documentées ci-dessus. Une régression peut réapparaître sans être détectée.
 4. **`localStorage` comme base.** Pas de transactions, pas de concurrence, pas de contraintes réelles. Les `DELETE` en cascade et les `RESTRICT` sont simulés.
 5. **Tailwind CDN.** Pratique pour la démo, inacceptable en production (poids, JIT absent, avertissement console). À remplacer par un build Tailwind au moment du passage en Blade.
 6. **Pas de vrais fichiers.** Les `chemin_fichier` sont fictifs ; l'upload réel (multipart, validation, stockage) est à faire côté serveur.
-7. **Aucun commit Git.** Le travail existe sur disque, pas dans l'historique. C'est le point le plus fragile de l'état actuel.
+7. **Pas de dépôt distant.** Le travail est commité localement (`b12450a`, `75e47ce`), mais aucun remote n'est configuré et aucun push n'a été fait : le dépôt n'existe que sur ce disque. C'est le point le plus fragile de l'état actuel.
 
 ---
 
@@ -283,8 +323,8 @@ Ces points ne sont pas des dettes cachées : ils sont listés ici pour être tra
 
 | # | Action | Pourquoi |
 |---|---|---|
-| 1 | **Committer** l'état actuel (front + `README_SIDATY.md` + `RAPPORT.md`) | Aujourd'hui, tout repose sur un dossier local non versionné |
-| 2 | Tester les 4 flux non couverts (presse-papiers, entretien, notes internes, filtres) | Ce sont les seules zones grises restantes |
+| 1 | **Pousser** les deux commits vers un dépôt distant | Fait en local (`b12450a`, `75e47ce`) ; sans remote, tout repose encore sur un seul disque |
+| 2 | Rejouer les 4 flux de § 7.3 après toute modification du mock | Faits une fois, non automatisés : rien ne signalera une régression |
 | 3 | Ajouter un `AGENTS.md` / `CONTRIBUTING.md` court | Les conventions (noms de colonnes, identité serveur) sont le vrai contrat ; elles doivent survivre au départ du front |
 | 4 | Intégrer le slogan retenu | Décision en attente, coût quasi nul |
 
@@ -313,7 +353,7 @@ Ces points ne sont pas des dettes cachées : ils sont listés ici pour être tra
 - **Les noms de colonnes comme interface.** Le front et la base se parlent sans traduction. C'est la décision qui a le plus réduit les frictions.
 - **L'identité dérivée de la session, dès le mock.** Le mock est devenu un exemple correct plutôt qu'un raccourci à corriger plus tard.
 - **Les lots verticaux.** Chaque parcours testé jusqu'à la ligne en base a révélé des incohérences invisibles à l'œil.
-- **Les tags `[SIDATY]` / `[BDD]` / `[REGLE]`.** 158 marqueurs : la passation se fait par recherche, pas par relecture intégrale.
+- **Les tags `[SIDATY]` / `[BDD]` / `[REGLE]`.** 161 marqueurs : la passation se fait par recherche, pas par relecture intégrale.
 
 ### Ce qui a coûté du temps
 
@@ -350,4 +390,4 @@ Points d'entrée pour la suite :
 - `js/ui.js` — `confirmer()` (correctif du dernier lot).
 - Ce rapport — historique, décisions, limites, pistes.
 
-**État Git :** aucun commit, aucun push. Le correctif `js/ui.js` et ce rapport sont non versionnés.
+**État Git :** deux commits locaux (`b12450a` front + passation, `75e47ce` correctifs et tableaux de bord), **aucun push** — le dépôt n'a pas de remote.
