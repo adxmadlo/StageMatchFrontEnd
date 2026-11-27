@@ -188,12 +188,12 @@
       get etats() { return SM.options('etat_revue'); },
 
       get resultats() {
-        var q = String(this.recherche || '').toLowerCase().trim();
+        var q = SM.ui.normaliser(this.recherche);
         var moi = this;
         return this.etudiants.filter(function (e) {
           if (moi.filtre && e.etat_revue !== moi.filtre) return false;
           if (q) {
-            var texte = (e.prenom + ' ' + e.nom + ' ' + e.matricule + ' ' + e.programme).toLowerCase();
+            var texte = SM.ui.normaliser(e.prenom + ' ' + e.nom + ' ' + e.matricule + ' ' + e.programme);
             if (texte.indexOf(q) === -1) return false;
           }
           return true;

@@ -56,6 +56,11 @@ SM.ui = (function () {
     return fmtDateCourt(d);
   }
 
+  /* Enlève les accents et passe en minuscules : "Développeur" == "developpeur". */
+  function normaliser(valeur) {
+    return String(valeur == null ? '' : valeur).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  }
+
   function initiales(prenom, nom) {
     return ((prenom || '?')[0] + (nom || '')[0] || '').toUpperCase();
   }
@@ -313,6 +318,7 @@ SM.ui = (function () {
     varLettre: varLettre,
     VARIABLES_LETTRE: VARIABLES_LETTRE,
     copier: copier,
+    normaliser: normaliser,
     nomComplet: nomComplet,
     competencesOffre: competencesOffre,
     competencesEtudiant: competencesEtudiant,

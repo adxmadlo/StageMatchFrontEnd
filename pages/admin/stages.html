@@ -268,13 +268,13 @@
 
       get resultats() {
         var moi = this;
-        var q = String(this.recherche || '').toLowerCase().trim();
+        var q = SM.ui.normaliser(this.recherche);
         return this.lignes.filter(function (l) {
           if (moi.filtreChoix && l.statut !== moi.filtreChoix) return false;
           var statutConv = l.convention ? l.convention.statut : 'non_preparee';
           if (moi.filtreConvention && statutConv !== moi.filtreConvention) return false;
           if (q) {
-            var texte = (SM.ui.nomComplet(l.id_etudiant) + ' ' + (l.entreprise ? l.entreprise.nom : '') + ' ' + (l.offre ? l.offre.intitule : '')).toLowerCase();
+            var texte = SM.ui.normaliser(SM.ui.nomComplet(l.id_etudiant) + ' ' + (l.entreprise ? l.entreprise.nom : '') + ' ' + (l.offre ? l.offre.intitule : ''));
             if (texte.indexOf(q) === -1) return false;
           }
           return true;

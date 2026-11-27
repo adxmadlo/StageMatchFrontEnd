@@ -190,11 +190,11 @@
 
       get resultats() {
         var moi = this;
-        var q = String(this.recherche || '').toLowerCase().trim();
+        var q = SM.ui.normaliser(this.recherche);
         var liste = this.candidatures.filter(function (c) {
           if (moi.filtreStatut && c.statut !== moi.filtreStatut) return false;
           if (moi.filtreOffre && Number(c.id_offre) !== Number(moi.filtreOffre)) return false;
-          if (q && SM.ui.nomComplet(c.id_etudiant).toLowerCase().indexOf(q) === -1) return false;
+          if (q && SM.ui.normaliser(SM.ui.nomComplet(c.id_etudiant)).indexOf(q) === -1) return false;
           return true;
         });
 

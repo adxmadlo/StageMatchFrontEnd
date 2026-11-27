@@ -243,11 +243,11 @@
 
       get resultats() {
         var f = this.filtres;
-        var q = String(f.q || '').toLowerCase().trim();
+        var q = SM.ui.normaliser(f.q);
         var liste = this.offres.filter(function (o) {
           if (q) {
             var ent = SM.ui.entreprise(o.id_entreprise);
-            var texte = (o.intitule + ' ' + o.reference + ' ' + (ent ? ent.nom : '')).toLowerCase();
+            var texte = SM.ui.normaliser(o.intitule + ' ' + o.reference + ' ' + (ent ? ent.nom : ''));
             if (texte.indexOf(q) === -1) return false;
           }
           if (f.id_programme && Number(o.id_programme) !== Number(f.id_programme)) return false;

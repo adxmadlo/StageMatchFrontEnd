@@ -207,13 +207,13 @@
 
       get resultats() {
         var moi = this;
-        var q = String(this.recherche || '').toLowerCase().trim();
+        var q = SM.ui.normaliser(this.recherche);
         return this.candidatures.filter(function (c) {
           if (moi.filtre && c.statut !== moi.filtre) return false;
           if (q) {
             var o = moi.offreDe(c);
             var ent = o ? SM.ui.entreprise(o.id_entreprise) : null;
-            var texte = ((o ? o.intitule : '') + ' ' + (ent ? ent.nom : '')).toLowerCase();
+            var texte = SM.ui.normaliser((o ? o.intitule : '') + ' ' + (ent ? ent.nom : ''));
             if (texte.indexOf(q) === -1) return false;
           }
           return true;
