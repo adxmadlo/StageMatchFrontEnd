@@ -3,3 +3,6 @@ threads/
 .freebuff/
 .cloud-attachments/
 .~lock.*
+
+# Projet PHP EduConnect, ajoute par erreur : hors perimetre StageMatch
+educonnect/
