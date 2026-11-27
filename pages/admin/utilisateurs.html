@@ -349,15 +349,11 @@
 
       get resultats() {
         var moi = this;
-        var q = SM.ui.normaliser(this.recherche);
+        var q = this.recherche;
         return this.utilisateurs.filter(function (u) {
           if (moi.filtreRole && u.role !== moi.filtreRole) return false;
           if (moi.filtreEtat && u.etat !== moi.filtreEtat) return false;
-          if (q) {
-            var texte = SM.ui.normaliser(u.prenom + ' ' + u.nom + ' ' + u.email);
-            if (texte.indexOf(q) === -1) return false;
-          }
-          return true;
+          return SM.ui.contient(u.prenom + ' ' + u.nom + ' ' + u.email, q);
         });
       },
 

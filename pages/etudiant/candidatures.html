@@ -207,16 +207,12 @@
 
       get resultats() {
         var moi = this;
-        var q = SM.ui.normaliser(this.recherche);
+        var q = this.recherche;
         return this.candidatures.filter(function (c) {
           if (moi.filtre && c.statut !== moi.filtre) return false;
-          if (q) {
-            var o = moi.offreDe(c);
-            var ent = o ? SM.ui.entreprise(o.id_entreprise) : null;
-            var texte = SM.ui.normaliser((o ? o.intitule : '') + ' ' + (ent ? ent.nom : ''));
-            if (texte.indexOf(q) === -1) return false;
-          }
-          return true;
+          var o = moi.offreDe(c);
+          var ent = o ? SM.ui.entreprise(o.id_entreprise) : null;
+          return SM.ui.contient((o ? o.intitule : '') + ' ' + (ent ? ent.nom : ''), q);
         });
       },
 

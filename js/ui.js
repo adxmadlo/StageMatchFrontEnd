@@ -56,9 +56,15 @@ SM.ui = (function () {
     return fmtDateCourt(d);
   }
 
-  /* Enlève les accents et passe en minuscules : "Développeur" == "developpeur". */
+  /* Enlève les accents et la casse : "Développeur" devient "developpeur". */
   function normaliser(valeur) {
-    return String(valeur == null ? '' : valeur).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    return String(valeur == null ? '' : valeur).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
+  }
+
+  /* Vrai si `texte` contient `terme`, accents et casse ignorés.
+     Un terme vide correspond à tout : les filtres n'ont pas à tester la saisie. */
+  function contient(texte, terme) {
+    return normaliser(texte).indexOf(normaliser(terme)) !== -1;
   }
 
   function initiales(prenom, nom) {
@@ -318,7 +324,7 @@ SM.ui = (function () {
     varLettre: varLettre,
     VARIABLES_LETTRE: VARIABLES_LETTRE,
     copier: copier,
-    normaliser: normaliser,
+    contient: contient,
     nomComplet: nomComplet,
     competencesOffre: competencesOffre,
     competencesEtudiant: competencesEtudiant,

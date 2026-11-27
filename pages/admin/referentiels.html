@@ -327,10 +327,9 @@
       get niveaux() { return SM.options('niveau'); },
 
       get resultats() {
-        var q = SM.ui.normaliser(this.recherche);
-        if (!q) return this.lignes;
+        var q = this.recherche;
         return this.lignes.filter(function (l) {
-          return SM.ui.normaliser(JSON.stringify(l)).indexOf(q) !== -1;
+          return SM.ui.contient(JSON.stringify(l), q);
         });
       },
 

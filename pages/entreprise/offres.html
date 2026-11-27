@@ -176,12 +176,11 @@
       get etats() { return SM.options('etat_offre'); },
 
       get resultats() {
-        var q = SM.ui.normaliser(this.recherche);
+        var q = this.recherche;
         var moi = this;
         return this.offres.filter(function (o) {
           if (moi.filtre && o.etat !== moi.filtre) return false;
-          if (q && SM.ui.normaliser(o.intitule + ' ' + o.reference).indexOf(q) === -1) return false;
-          return true;
+          return SM.ui.contient(o.intitule + ' ' + o.reference, q);
         });
       },
 

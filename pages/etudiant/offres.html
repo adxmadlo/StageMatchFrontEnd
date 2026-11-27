@@ -243,13 +243,9 @@
 
       get resultats() {
         var f = this.filtres;
-        var q = SM.ui.normaliser(f.q);
         var liste = this.offres.filter(function (o) {
-          if (q) {
-            var ent = SM.ui.entreprise(o.id_entreprise);
-            var texte = SM.ui.normaliser(o.intitule + ' ' + o.reference + ' ' + (ent ? ent.nom : ''));
-            if (texte.indexOf(q) === -1) return false;
-          }
+          var ent = SM.ui.entreprise(o.id_entreprise);
+          if (!SM.ui.contient(o.intitule + ' ' + o.reference + ' ' + (ent ? ent.nom : ''), f.q)) return false;
           if (f.id_programme && Number(o.id_programme) !== Number(f.id_programme)) return false;
           if (f.modalite && o.modalite !== f.modalite) return false;
           if (f.niveau && o.niveau !== f.niveau) return false;
