@@ -37,4 +37,4 @@ Aucun `mot_de_passe` ne circule côté front.
 
 ## Dépôt
 
-https://github.com/adxmadlo/StageMatch — branche `master`.
+https://github.com/adxmadlo/StageMatchFrontEnd — branche `master`.

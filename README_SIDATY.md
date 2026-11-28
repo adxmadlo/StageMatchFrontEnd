@@ -23,7 +23,7 @@ Le petit `serve.json` à la racine désactive les « clean URLs » de `serve` : 
 index.html
 /css/app.css                → design system complet (thème clair/sombre, composants)
 /js/constants.js            → tous les ENUM de la base + libellés FR
-/js/mock-data.js            → les 25 tables en dur (une clé = une colonne MySQL)
+/js/mock-data.js            → les 26 tables du mock (le schéma SQL en compte 27 : journal n'est pas simulé)
 /js/api.js                  → L'adaptateur : USE_MOCK, requete(), routeur mock, CRUD
 /js/validation.js           → règles de confort en français (miroir des CHECK)
 /js/ui.js                   → dates, badges, anneau de score, toasts, dialogues

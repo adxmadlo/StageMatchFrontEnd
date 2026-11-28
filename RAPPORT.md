@@ -2,7 +2,7 @@
 
 **Date :** 18 novembre 2026 — mis à jour le 26 novembre 2026
 **Périmètre :** front-end statique complet, sans backend, destiné à être branché sur Laravel + MySQL par Sidaty.
-**État :** livré, testé sur les parcours critiques, poussé sur `https://github.com/adxmadlo/StageMatch.git` (commits `b12450a`, `75e47ce`, `eb43d8d`).
+**État :** livré, testé sur les parcours critiques, poussé sur `https://github.com/adxmadlo/StageMatchFrontEnd.git` (commits `b12450a`, `75e47ce`, `eb43d8d`).
 
 ---
 
@@ -313,7 +313,7 @@ Ces points ne sont pas des dettes cachées : ils sont listés ici pour être tra
 4. **`localStorage` comme base.** Pas de transactions, pas de concurrence, pas de contraintes réelles. Les `DELETE` en cascade et les `RESTRICT` sont simulés.
 5. **Tailwind CDN.** Pratique pour la démo, inacceptable en production (poids, JIT absent, avertissement console). À remplacer par un build Tailwind au moment du passage en Blade.
 6. **Pas de vrais fichiers.** Les `chemin_fichier` sont fictifs ; l'upload réel (multipart, validation, stockage) est à faire côté serveur.
-7. ~~Pas de dépôt distant.~~ **Clos le 27/11/2026.** Les trois commits (`b12450a`, `75e47ce`, `eb43d8d`) sont poussés sur `https://github.com/adxmadlo/StageMatch.git` (public, branche `master` suivie). Le risque « tout repose sur un seul disque » disparaît ; il reste à pousser chaque nouveau commit.
+7. ~~Pas de dépôt distant.~~ **Clos le 27/11/2026.** Les trois commits (`b12450a`, `75e47ce`, `eb43d8d`) sont poussés sur `https://github.com/adxmadlo/StageMatchFrontEnd.git` (public, branche `master` suivie). Le risque « tout repose sur un seul disque » disparaît ; il reste à pousser chaque nouveau commit.
 
 ---
 
@@ -323,7 +323,7 @@ Ces points ne sont pas des dettes cachées : ils sont listés ici pour être tra
 
 | # | Action | Pourquoi |
 |---|---|---|
-| 1 | **Pousser chaque nouveau commit** vers `origin` | Le distant existe depuis le 27/11 (`github.com/adxmadlo/StageMatch`) ; un commit resté local ne protège de rien |
+| 1 | **Pousser chaque nouveau commit** vers `origin` | Le distant existe depuis le 27/11 (`github.com/adxmadlo/StageMatchFrontEnd`) ; un commit resté local ne protège de rien |
 | 2 | Rejouer les 4 flux de § 7.3 après toute modification du mock | Faits une fois, non automatisés : rien ne signalera une régression |
 | 3 | Ajouter un `AGENTS.md` / `CONTRIBUTING.md` court | Les conventions (noms de colonnes, identité serveur) sont le vrai contrat ; elles doivent survivre au départ du front |
 | 4 | Intégrer le slogan retenu | Décision en attente, coût quasi nul |
@@ -390,4 +390,4 @@ Points d'entrée pour la suite :
 - `js/ui.js` — `confirmer()` (correctif du dernier lot).
 - Ce rapport — historique, décisions, limites, pistes.
 
-**État Git :** trois commits (`b12450a` front + passation, `75e47ce` correctifs et tableaux de bord, `eb43d8d` rapport des tests), poussés sur `origin` — `https://github.com/adxmadlo/StageMatch.git`, branche `master` (`## master...origin/master`).
+**État Git :** trois commits (`b12450a` front + passation, `75e47ce` correctifs et tableaux de bord, `eb43d8d` rapport des tests), poussés sur `origin` — `https://github.com/adxmadlo/StageMatchFrontEnd.git`, branche `master` (`## master...origin/master`).
