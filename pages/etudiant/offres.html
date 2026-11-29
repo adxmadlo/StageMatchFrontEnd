@@ -215,7 +215,8 @@
       tri: 'score',
 
       async init() {
-        var u = SM.session.utilisateur();
+        var u = await SM.session.attendreUtilisateur();
+        if (!u) { this.chargement = false; return; }
         this.etudiant = SM.ui.etudiant(u.id_user);
         this.niveau = SM.ui.niveauEtudiant(u.id_user);
         this.mesCompetences = SM.ui.competencesEtudiant(u.id_user).map(function (c) { return c.id_competence; });

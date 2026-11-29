@@ -243,7 +243,8 @@
       async init() {
         var params = new URLSearchParams(window.location.search);
         var idOffre = params.get('id_offre');
-        this.user = SM.session.utilisateur();
+        this.user = await SM.session.attendreUtilisateur();
+        if (!this.user) { this.chargement = false; return; }
         this.moi = SM.ui.utilisateur(this.user.id_user);
 
         var resOffre = await SM.api.offre.lire(idOffre);

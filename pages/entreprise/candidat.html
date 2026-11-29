@@ -338,7 +338,8 @@
       formEntretien: { date_heure: '', lieu: '', intervenants: '' },
 
       async init() {
-        this.user = SM.session.utilisateur();
+        this.user = await SM.session.attendreUtilisateur();
+        if (!this.user) { this.chargement = false; return; }
         this.entreprise = SM.ui.entreprise(this.user.id_entreprise);
 
         var params = new URLSearchParams(window.location.search);

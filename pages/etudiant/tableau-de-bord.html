@@ -301,7 +301,8 @@
       notifications: [],
 
       async init() {
-        this.user = SM.session.utilisateur();
+        this.user = await SM.session.attendreUtilisateur();
+        if (!this.user) { this.chargement = false; return; }
         var id = this.user.id_user;
 
         var resultats = await Promise.all([

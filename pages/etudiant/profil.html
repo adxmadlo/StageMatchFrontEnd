@@ -339,7 +339,8 @@
       },
 
       async init() {
-        this.user = SM.session.utilisateur();
+        this.user = await SM.session.attendreUtilisateur();
+        if (!this.user) { this.chargement = false; return; }
         var resU = await SM.api.utilisateur.lire(this.user.id_user);
         var resE = await SM.api.etudiant.lire(this.user.id_user);
         this.etudiant = resE.data;

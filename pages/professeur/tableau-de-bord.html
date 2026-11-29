@@ -196,7 +196,8 @@
       recommandations: [],
 
       async init() {
-        this.user = SM.session.utilisateur();
+        this.user = await SM.session.attendreUtilisateur();
+        if (!this.user) { this.chargement = false; return; }
         var res = await Promise.all([
           SM.api.cohorte.lister({ id_professeur: this.user.id_user }),
           SM.api.document.lister(),

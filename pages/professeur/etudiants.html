@@ -154,7 +154,8 @@
       recherche: '',
 
       async init() {
-        this.user = SM.session.utilisateur();
+        this.user = await SM.session.attendreUtilisateur();
+        if (!this.user) { this.chargement = false; return; }
         var params = new URLSearchParams(window.location.search);
         if (params.get('q')) this.recherche = params.get('q');
 

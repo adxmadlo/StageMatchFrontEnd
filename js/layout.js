@@ -47,6 +47,15 @@ SM.session = {
     return u || (SM.db.utilisateur || [])[0] || null;
   },
 
+  /* Attend le chargement des données (SM.pret) puis renvoie l'utilisateur
+     de la session. Renvoie null si la session a expiré ou si l'amorçage a
+     échoué : les pages s'arrêtent alors au lieu de planter sur un null. */
+  attendreUtilisateur: function () {
+    var pret = (window.SM && SM.pret) ? SM.pret : Promise.resolve();
+    return pret.catch(function () { /* amorçage en échec : traité comme une session absente */ })
+      .then(function () { return SM.session.utilisateur(); });
+  },
+
   role: function () {
     var u = this.utilisateur();
     return u ? u.role : 'etudiant';

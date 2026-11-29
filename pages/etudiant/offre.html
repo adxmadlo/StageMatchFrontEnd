@@ -255,7 +255,8 @@
       async init() {
         var params = new URLSearchParams(window.location.search);
         var id = params.get('id');
-        this.user = SM.session.utilisateur();
+        this.user = await SM.session.attendreUtilisateur();
+        if (!this.user) { this.chargement = false; return; }
 
         if (!id) { this.chargement = false; return; }
 

@@ -313,7 +313,8 @@
       },
 
       async init() {
-        this.user = SM.session.utilisateur();
+        this.user = await SM.session.attendreUtilisateur();
+        if (!this.user) { this.chargement = false; return; }
         this.entreprise = SM.ui.entreprise(this.user.id_entreprise);
         this.sites = (SM.db.site_entreprise || []).filter(function (s) {
           return Number(s.id_entreprise) === Number(this.entreprise.id_entreprise);

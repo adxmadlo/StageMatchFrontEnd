@@ -262,7 +262,8 @@
       traitement: false,
 
       async init() {
-        var u = SM.session.utilisateur();
+        var u = await SM.session.attendreUtilisateur();
+        if (!u) { this.chargement = false; return; }
         var res = await SM.api.choix_stage.lister({ id_etudiant: u.id_user });
         /* Une proposition confirmée passe en premier, puis celles encore en
            attente : un étudiant peut avoir plusieurs propositions et doit

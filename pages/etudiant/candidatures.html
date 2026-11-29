@@ -190,7 +190,8 @@
       ouvrir: null,
 
       async init() {
-        var u = SM.session.utilisateur();
+        var u = await SM.session.attendreUtilisateur();
+        if (!u) { this.chargement = false; return; }
         var res = await Promise.all([
           SM.api.candidature.lister({ id_etudiant: u.id_user }),
           SM.api.historique_candidature.lister(),

@@ -349,7 +349,8 @@
       envoi: false,
 
       async init() {
-        this.user = SM.session.utilisateur();
+        this.user = await SM.session.attendreUtilisateur();
+        if (!this.user) { this.chargement = false; return; }
         var params = new URLSearchParams(window.location.search);
         var idEtu = params.get('id');
         if (!idEtu) { this.chargement = false; return; }
