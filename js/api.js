@@ -287,6 +287,15 @@ function routeurMock(methode, chemin, corps, params) {
 
   /* ---------------- Authentification ---------------- */
   if (ressource === 'auth') {
+    /* Cartes de démonstration : le backend expose /api/auth/demo (sans mot de passe, en local).
+       Le mock imite ce comportement : on ne vérifie que l'existence du compte. */
+    if (action === undefined && id === 'demo') {
+      var ud = (_db.utilisateur || []).find(function (x) { return String(x.email).toLowerCase() === String(c.email || '').trim().toLowerCase(); });
+      if (!ud) return ko('Ce compte de démonstration n’existe pas dans le jeu de données.');
+      if (ud.etat === 'desactive') return ko('Ce compte est désactivé. Contactez l’administrateur.');
+      return ok({ utilisateur: copie(ud) }, 'Connexion réussie. Bienvenue ' + ud.prenom + ' !');
+    }
+
     if (action === undefined && id === 'connexion') {
       var u = (_db.utilisateur || []).find(function (x) { return String(x.email).toLowerCase() === String(c.email || '').trim().toLowerCase(); });
       /* [SIDATY] Ici on ne vérifie pas le mot de passe : pas de hash dans le front.
@@ -726,6 +735,8 @@ SM.api = Object.assign({
 
   /* ---- Accès / comptes ---- */
   seConnecter: function (identifiants) { return requete('/auth/connexion', { methode: 'POST', corps: identifiants }); },
+  /* Cartes de démonstration : connexion sans mot de passe, endpoint local du backend. */
+  seConnecterDemo: function (email) { return requete('/auth/demo', { methode: 'POST', corps: { email: email } }); },
   sInscrire: function (donnees) { return requete('/auth/inscription', { methode: 'POST', corps: donnees }); },
   activerInvitation: function (donnees) { return requete('/auth/activation', { methode: 'POST', corps: donnees }); },
   demanderReinitialisation: function (donnees) { return requete('/auth/mot-de-passe-oublie', { methode: 'POST', corps: donnees }); },

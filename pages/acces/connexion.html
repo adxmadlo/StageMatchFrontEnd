@@ -237,9 +237,9 @@
      =================================================================== */
 
   /* Comptes de démonstration : les quatre profils du jeu de données.
-     Le mock ne vérifie pas le mot de passe ; l'API réelle si, d'où la constante
-     alignée sur SEED_PASSWORD (backend : config/stagematch.php). */
-  var MDP_DEMO = 'StageMatch2027';
+     La connexion passe par POST /api/auth/demo côté Laravel (endpoint exposé
+     uniquement en local) : aucun mot de passe n'est écrit dans cette page. */
+
 
   var COMPTES_DEMO = [
     { role: 'Étudiant', nom: 'Aïssatou Ndiaye', email: 'aissatou.ndiaye@ucao.edu.sn', initiales: 'AN' },
@@ -268,11 +268,8 @@
         this.global = '';
         this.chargement = true;
 
-        var res = await SM.api.seConnecter({
-          email: compte.email,
-          mot_de_passe: MDP_DEMO,
-          se_souvenir: false
-        });
+        /* POST /api/auth/demo : le serveur ouvre la session, aucun mot de passe côté client. */
+        var res = await SM.api.seConnecterDemo(compte.email);
 
         this.chargement = false;
 
