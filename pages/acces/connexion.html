@@ -17,9 +17,53 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../../css/app.css">
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+  /* Accès direct : styles propres à cette page, aucun style global modifié. */
+  .acces-demo {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: var(--radius);
+    padding: 13px 13px 11px;
+  }
+  .acces-demo-tete {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  }
+  .acces-demo-tete .label { margin: 0; }
+  .acces-demo-grille {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px;
+  }
+  @media (max-width: 430px) { .acces-demo-grille { grid-template-columns: 1fr; } }
+  .acces-carte {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    padding: 9px 10px; text-align: left; font: inherit; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+    cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+  .acces-carte:hover { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring-color); }
+  .acces-carte:active { transform: translateY(1px); }
+  .acces-carte:disabled { opacity: 0.6; }
+  .acces-carte .avatar { width: 30px; height: 30px; font-size: 11px; }
+  .acces-carte-txt { min-width: 0; flex: 1; }
+  .acces-carte-role {
+    display: block; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+  }
+  .acces-carte-nom {
+    display: block; font-size: 12.5px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .acces-carte-mail {
+    display: block; font-size: 10.5px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .acces-carte .chev { width: 15px; height: 15px; color: var(--muted); flex: none; }
+  .acces-demo-note { margin-top: 9px; }
+  .mdp-zone { position: relative; }
+  .mdp-zone .input { padding-right: 42px; }
+  .mdp-zone .icon-btn { position: absolute; right: 2px; top: 1px; }
+</style>
 </head>
 <body>
 
@@ -74,12 +118,39 @@
       </div>
 
       <h1>Connexion</h1>
-      <p class="auth-lead">Accédez à votre espace. Le rôle est porté par votre compte, vous n’avez rien à choisir ici.</p>
+      <p class="auth-lead">Entrez directement avec un profil de démonstration, ou saisissez vos identifiants.</p>
 
-      <!--
-        [SIDATY] Ici c'est le form de connexion. Les name="email" et name="mot_de_passe"
-        = les colonnes de la table utilisateur, touche pas aux noms bro, sinon le mapping casse.
-      -->
+      <!-- Accès direct aux comptes de démonstration -->
+      <div class="acces-demo" role="group" aria-label="Accès direct aux comptes de démonstration">
+        <div class="acces-demo-tete">
+          <span class="label">Accès direct</span>
+          <span class="role-pill">démo</span>
+        </div>
+
+        <div class="acces-demo-grille">
+          <template x-for="compte in comptesDemo" :key="compte.email">
+            <button type="button" class="acces-carte"
+                    :disabled="chargement"
+                    @click="demo(compte)"
+                    :aria-label="'Se connecter en tant que ' + compte.role + ' : ' + compte.nom">
+              <span class="avatar" aria-hidden="true" x-text="compte.initiales"></span>
+              <span class="acces-carte-txt">
+                <span class="acces-carte-role" x-text="compte.role"></span>
+                <span class="acces-carte-nom" x-text="compte.nom"></span>
+                <span class="acces-carte-mail" x-text="compte.email"></span>
+              </span>
+              <i data-lucide="arrow-right" class="chev" aria-hidden="true"></i>
+            </button>
+          </template>
+        </div>
+
+        <p class="tiny text-muted acces-demo-note">Aucun mot de passe n’est demandé en démonstration.</p>
+      </div>
+
+      <div class="auth-sep">ou avec vos identifiants</div>
+
+      <!-- name="email" et name="mot_de_passe" = colonnes de la table utilisateur :
+           ne pas les renommer, le mapping du back en dépend. -->
       <form @submit.prevent="envoyer()" novalidate>
 
         <div class="stack" style="gap:14px">
@@ -95,12 +166,12 @@
 
           <div class="field">
             <label class="label" for="mot_de_passe">Mot de passe <span class="req" aria-hidden="true">*</span></label>
-            <div style="position:relative">
+            <div class="mdp-zone">
               <input class="input" id="mot_de_passe" name="mot_de_passe" :type="voirMdp ? 'text' : 'password'"
                      autocomplete="current-password" placeholder="Votre mot de passe"
-                     x-model="form.mot_de_passe" style="padding-right:42px"
+                     x-model="form.mot_de_passe"
                      :aria-invalid="!!erreurs.mot_de_passe" aria-describedby="err-mdp">
-              <button type="button" class="icon-btn" style="position:absolute;right:2px;top:1px"
+              <button type="button" class="icon-btn"
                       @click="voirMdp = !voirMdp"
                       :aria-label="voirMdp ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
                 <i data-lucide="eye" x-show="!voirMdp" aria-hidden="true"></i>
@@ -140,18 +211,10 @@
         Vous avez reçu une invitation ? <a href="activation.html">Activer mon compte</a>
       </p>
 
-      <div class="aide" style="margin-top:22px">
-        <i data-lucide="flask-conical" aria-hidden="true"></i>
-        <div>
-          <strong>Démo sans backend.</strong> N’importe quel mot de passe est accepté.
-          Comptes : <span class="mono">aissatou.ndiaye@ucao.edu.sn</span>,
-          <span class="mono">a.traore@sonatel.sn</span>,
-          <span class="mono">admin@stagematch.sn</span>.
-        </div>
-      </div>
-
       <p class="tiny text-muted" style="margin-top:22px;text-align:center">
-        <a href="#" class="text-muted">Confidentialité</a> · <a href="#" class="text-muted">Conditions d’utilisation</a> · StageMatch © 2026
+        <a href="../../styleguide.html" class="text-muted">Design system</a> ·
+        <a href="#" class="text-muted">Confidentialité</a> ·
+        <a href="#" class="text-muted">Conditions d’utilisation</a> · StageMatch © 2026
       </p>
 
     </div>
@@ -170,8 +233,19 @@
      [SIDATY] Branche ton endpoint de login dans SM.api.seConnecter
      (js/api.js). Ici on attend { ok, data: { utilisateur }, message }.
      =================================================================== */
+
+  /* Comptes de démonstration : les quatre profils du jeu de données.
+     En démo, le mot de passe n'est pas vérifié ; le rôle vient du compte. */
+  var COMPTES_DEMO = [
+    { role: 'Étudiant', nom: 'Aïssatou Ndiaye', email: 'aissatou.ndiaye@ucao.edu.sn', initiales: 'AN' },
+    { role: 'Professeur', nom: 'Abdoulaye Diène', email: 'a.diene@ucao.edu.sn', initiales: 'AD' },
+    { role: 'Entreprise', nom: 'Awa Traoré', email: 'a.traore@sonatel.sn', initiales: 'AT' },
+    { role: 'Administrateur', nom: 'Administrateur Diop', email: 'admin@stagematch.sn', initiales: 'AD' }
+  ];
+
   function pageConnexion() {
     return {
+      comptesDemo: COMPTES_DEMO,
       form: {
         email: '',
         mot_de_passe: '',
@@ -181,6 +255,31 @@
       global: '',
       chargement: false,
       voirMdp: false,
+
+      /* Connexion en un clic depuis une carte de démonstration. */
+      async demo(compte) {
+        if (this.chargement) return;
+        this.erreurs = {};
+        this.global = '';
+        this.chargement = true;
+
+        var res = await SM.api.seConnecter({
+          email: compte.email,
+          mot_de_passe: 'demo',
+          se_souvenir: false
+        });
+
+        this.chargement = false;
+
+        if (!res.ok) {
+          this.global = res.message;
+          return;
+        }
+
+        SM.session.definir(res.data.utilisateur.id_user);
+        var dossier = SM.DOSSIER_ROLE[res.data.utilisateur.role];
+        window.location.href = '../' + dossier + '/tableau-de-bord.html';
+      },
 
       async envoyer() {
         this.erreurs = {};
@@ -215,10 +314,8 @@
     };
   }
 
-  /* [DEMO] Sélecteur de rôle accessible dès la page de connexion.
-     Supprime cette ligne (et le bloc monterDemo dans js/layout.js) quand
-     l'authentification réelle est branchée. */
-  SM.layout.monterDemo();
+  /* Le sélecteur de rôle flottant n'est plus monté ici : l'accès aux quatre
+     profils est intégré à la page. Il reste disponible dans l'application. */
 </script>
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 </body>

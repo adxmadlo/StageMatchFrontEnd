@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system — StageMatch</title>
+<meta name="description" content="Vitrine des composants et des jetons visuels de StageMatch.">
+<script>
+  /* Thème avant le premier rendu, sinon flash blanc. */
+  (function () {
+    try {
+      var t = localStorage.getItem('stagematch_theme');
+      document.documentElement.setAttribute('data-theme', t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    } catch (e) { /* ok */ }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+  /* Mise en page propre à la vitrine : aucun style global n'est modifié. */
+  .sg-topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 24px; background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+  }
+  .sg-topbar .brand { padding: 0; }
+  .sg-topbar .brand-name { color: var(--text); }
+  .sg-nav { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+  .sg-nav a {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    padding: 5px 9px; border-radius: 8px; text-decoration: none;
+  }
+  .sg-nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+  .sg-wrap { max-width: 1180px; margin: 0 auto; padding: 30px 24px 90px; }
+  .sg-section { scroll-margin-top: 74px; }
+  .sg-section + .sg-section { margin-top: 40px; }
+  .sg-section > .card { margin-top: 14px; }
+  .sg-lead { color: var(--muted); font-size: 13px; margin-top: 4px; max-width: 78ch; }
+  .sg-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .sg-swatch {
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    background: var(--surface);
+  }
+  .sg-swatch i { display: block; height: 54px; }
+  .sg-swatch div { padding: 9px 11px; }
+  .sg-swatch b { display: block; font-size: 12.5px; }
+  .sg-swatch code { font-size: 11px; color: var(--muted); }
+  .sg-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sg-inline-toasts { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
+  .sg-dialog-open { margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header class="sg-topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><i data-lucide="shapes"></i></span>
+    <span>
+      <span class="brand-name">StageMatch</span>
+      <span class="brand-tag">Design system</span>
+    </span>
+  </div>
+
+  <nav class="sg-nav" aria-label="Sections de la vitrine">
+    <a href="#couleurs">Couleurs</a>
+    <a href="#typographie">Typographie</a>
+    <a href="#boutons">Boutons</a>
+    <a href="#formulaires">Formulaires</a>
+    <a href="#badges">Badges</a>
+    <a href="#cartes">Cartes</a>
+    <a href="#tableaux">Tableaux</a>
+    <a href="#score">Score</a>
+    <a href="#progression">Progression</a>
+    <a href="#timeline">Timeline</a>
+    <a href="#messages">Messages</a>
+    <a href="#dialogues">Dialogues</a>
+    <a href="#etats">États</a>
+  </nav>
+
+  <button type="button" class="icon-btn" id="sg-theme"
+          aria-label="Changer de thème" title="Changer de thème">
+    <i data-lucide="moon" aria-hidden="true"></i>
+  </button>
+  <a class="btn btn-secondary btn-sm" href="pages/acces/connexion.html">Connexion</a>
+</header>
+
+<main class="sg-wrap">
+
+  <div class="page-header" style="margin-bottom:8px">
+    <div>
+      <h1 class="page-title">Design system</h1>
+      <p class="page-subtitle">Tous les jetons et composants de <code class="mono">css/app.css</code>, dans les deux thèmes. Cette page est la référence visuelle : une classe qui n'y figure pas n'est pas censée exister.</p>
+    </div>
+    <span class="badge badge-accent"><i data-lucide="layers" aria-hidden="true"></i>13 sections</span>
+  </div>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="couleurs">
+    <h2 class="section-title">Couleurs</h2>
+    <p class="sg-lead">Les jetons sont déclarés sur <code class="mono">:root</code> et redéfinis sous <code class="mono">[data-theme="dark"]</code>. Toujours passer par <code class="mono">var(--…)</code> : jamais une couleur en dur dans une page.</p>
+
+    <div class="card card-pad">
+      <div class="sg-grid">
+        <div class="sg-swatch"><i style="background:var(--bg)"></i><div><b>--bg</b><code>fond de page</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--surface)"></i><div><b>--surface</b><code>cartes</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--surface-2)"></i><div><b>--surface-2</b><code>zones creuses</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--surface-3)"></i><div><b>--surface-3</b><code>pistes</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--border)"></i><div><b>--border</b><code>séparateurs</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--border-strong)"></i><div><b>--border-strong</b><code>champs</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--text)"></i><div><b>--text</b><code>titres</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--text-2)"></i><div><b>--text-2</b><code>corps</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--muted)"></i><div><b>--muted</b><code>secondaire</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--accent)"></i><div><b>--accent</b><code>action</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--accent-soft)"></i><div><b>--accent-soft</b><code>fond doux</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--navy)"></i><div><b>--navy</b><code>sidebar</code></div></div>
+      </div>
+
+      <hr>
+
+      <p class="label" style="margin-bottom:10px">Sémantique</p>
+      <div class="sg-grid">
+        <div class="sg-swatch"><i style="background:var(--success)"></i><div><b>--success</b><code>validé</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--warning)"></i><div><b>--warning</b><code>attention</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--error)"></i><div><b>--error</b><code>refus</code></div></div>
+        <div class="sg-swatch"><i style="background:var(--info)"></i><div><b>--info</b><code>information</code></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="typographie">
+    <h2 class="section-title">Typographie</h2>
+    <p class="sg-lead">Inter, une seule famille. Les titres sont en 650 avec un interlettrage négatif ; le corps est à 14,5 px pour rester lisible sur les formulaires longs.</p>
+
+    <div class="card card-pad stack" style="gap:12px">
+      <div><span class="tiny text-muted mono">h1 · page-title · 23 px</span><h1 class="page-title">Le bon stage, au bon moment</h1></div>
+      <div><span class="tiny text-muted mono">h2 · section-title · 15,5 px</span><h2 class="section-title">Candidatures reçues</h2></div>
+      <div><span class="tiny text-muted mono">h3 · 15 px</span><h3 style="font-size:15px">Développeur web junior</h3></div>
+      <p><span class="tiny text-muted mono">p · 14,5 px</span><br>Le score de correspondance est calculé sur les compétences, la disponibilité et la durée du stage.</p>
+      <p class="small"><span class="tiny text-muted mono">small · 12,5 px</span><br>Date limite de candidature : 15 février 2027.</p>
+      <p class="tiny text-muted"><span class="mono">tiny · 11,5 px</span> — mentions, aides et métadonnées.</p>
+      <p class="mono">mono · référence d’offre STG-2027-014</p>
+      <p class="text-2">text-2 · corps adouci pour les paragraphes Secondaire.</p>
+      <p class="text-muted">text-muted · libellés et légendes.</p>
+      <p class="strong">strong · 600 pour les valeurs et les noms.</p>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="boutons">
+    <h2 class="section-title">Boutons</h2>
+    <p class="sg-lead">Une seule action primaire par écran. <code class="mono">btn-sm</code> dans les en-têtes de carte et les tableaux, <code class="mono">btn-lg</code> pour l’action principale d’un formulaire.</p>
+
+    <div class="card card-pad stack">
+      <div class="sg-row">
+        <button class="btn btn-primary" type="button"><i data-lucide="check" aria-hidden="true"></i>Primaire</button>
+        <button class="btn btn-secondary" type="button">Secondaire</button>
+        <button class="btn btn-soft" type="button">Doux</button>
+        <button class="btn btn-ghost" type="button">Fantôme</button>
+        <button class="btn btn-danger" type="button"><i data-lucide="trash-2" aria-hidden="true"></i>Danger</button>
+        <button class="btn btn-success" type="button">Succès</button>
+      </div>
+      <div class="sg-row">
+        <button class="btn btn-primary btn-sm" type="button">Petit</button>
+        <button class="btn btn-primary" type="button">Normal</button>
+        <button class="btn btn-primary btn-lg" type="button">Grand</button>
+        <button class="btn btn-primary" type="button" disabled>Désactivé</button>
+        <button class="btn btn-primary is-loading" type="button">Chargement</button>
+      </div>
+      <div><button class="btn btn-secondary btn-block" type="button"><i data-lucide="user-plus" aria-hidden="true"></i>Pleine largeur</button></div>
+      <div class="sg-row">
+        <button class="link-btn" type="button">Lien d’action</button>
+        <a href="#boutons">Lien texte classique</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="formulaires">
+    <h2 class="section-title">Formulaires</h2>
+    <p class="sg-lead">Chaque champ porte le nom exact de sa colonne. L’erreur est toujours associée par <code class="mono">aria-describedby</code> et l’état par <code class="mono">aria-invalid</code>.</p>
+
+    <div class="card card-pad">
+      <div class="form-grid">
+        <div class="field">
+          <label class="label" for="sg-email">Adresse e-mail <span class="req" aria-hidden="true">*</span></label>
+          <input class="input" id="sg-email" type="email" placeholder="prenom.nom@ucao.edu.sn">
+          <p class="help">Utilisez votre adresse universitaire.</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="sg-err">Champ en erreur</label>
+          <input class="input" id="sg-err" type="text" value="12" aria-invalid="true" aria-describedby="sg-err-msg">
+          <p class="erreur" id="sg-err-msg"><i data-lucide="alert-circle" aria-hidden="true"></i><span>La durée doit être comprise entre 2 et 5 mois.</span></p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="sg-select">Select</label>
+          <select class="select" id="sg-select">
+            <option>Licence Informatique</option>
+            <option>Master Data</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="sg-disabled">Champ verrouillé</label>
+          <input class="input" id="sg-disabled" type="text" value="STG-2027-014" disabled>
+          <p class="help">Colonne calculée : jamais éditable.</p>
+        </div>
+
+        <div class="field span-2">
+          <label class="label" for="sg-textarea">Zone de texte</label>
+          <textarea class="textarea" id="sg-textarea" placeholder="Présentez votre parcours en quelques lignes…"></textarea>
+        </div>
+      </div>
+
+      <hr>
+
+      <div class="sg-row" style="gap:18px">
+        <label class="check"><input type="checkbox" checked><span>Se souvenir de moi</span></label>
+        <label class="check"><input type="checkbox"><span>J’accepte les conditions</span></label>
+      </div>
+
+      <hr>
+
+      <p class="label" style="margin-bottom:8px">Puces sélectionnables</p>
+      <div class="sg-row">
+        <button type="button" class="chip chip-select" aria-pressed="true"><i data-lucide="check" aria-hidden="true"></i>PHP</button>
+        <button type="button" class="chip chip-select" aria-pressed="false">JavaScript</button>
+        <button type="button" class="chip chip-select" aria-pressed="false">SQL</button>
+        <span class="chip chip-ok"><i data-lucide="check-circle-2" aria-hidden="true"></i>Validé</span>
+        <span class="chip chip-miss"><i data-lucide="minus" aria-hidden="true"></i>Non renseigné</span>
+      </div>
+
+      <hr>
+
+      <p class="label" style="margin-bottom:8px">Onglets</p>
+      <div class="tabs" style="margin-bottom:0">
+        <button class="tab" type="button" aria-selected="true"><i data-lucide="users" aria-hidden="true"></i>Tous</button>
+        <button class="tab" type="button" aria-selected="false">En attente</button>
+        <button class="tab" type="button" aria-selected="false">Retenus</button>
+      </div>
+      <div class="sg-row" style="margin-top:12px">
+        <div class="pill-tabs">
+          <button class="pill-tab" type="button" aria-selected="true">Semaine</button>
+          <button class="pill-tab" type="button" aria-selected="false">Mois</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="badges">
+    <h2 class="section-title">Badges et pastilles</h2>
+    <p class="sg-lead">Un badge porte toujours un libellé, jamais seulement une couleur. Les classes viennent de <code class="mono">SM.BADGES</code> dans <code class="mono">js/constants.js</code>.</p>
+
+    <div class="card card-pad stack">
+      <div class="sg-row">
+        <span class="badge badge-neutral">Brouillon</span>
+        <span class="badge badge-accent"><i data-lucide="sparkles" aria-hidden="true"></i>Publiée</span>
+        <span class="badge badge-success"><i data-lucide="check-circle-2" aria-hidden="true"></i>Validée</span>
+        <span class="badge badge-warning"><i data-lucide="clock" aria-hidden="true"></i>En attente</span>
+        <span class="badge badge-error"><i data-lucide="x-circle" aria-hidden="true"></i>Refusée</span>
+        <span class="badge badge-info"><i data-lucide="info" aria-hidden="true"></i>Information</span>
+      </div>
+      <div class="sg-row">
+        <span class="avatar" aria-hidden="true">AN</span>
+        <span class="avatar" aria-hidden="true">AD</span>
+        <span class="avatar avatar-lg" aria-hidden="true">AT</span>
+        <span class="role-pill">Professeur référent</span>
+        <span class="puce puce-ok" aria-hidden="true"></span><span class="small">Point d’état</span>
+        <span class="etoile" aria-hidden="true">★</span><span class="etoile-sm" aria-hidden="true">★</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="cartes">
+    <h2 class="section-title">Cartes et indicateurs</h2>
+    <p class="sg-lead">Le KPI sert aux tableaux de bord ; la tuile aux couples libellé/valeur dans un détail.</p>
+
+    <div class="cols-3" style="margin-top:14px">
+      <div class="card kpi">
+        <span class="kpi-icon" aria-hidden="true"><i data-lucide="file-text"></i></span>
+        <div>
+          <div class="kpi-value">12</div>
+          <div class="kpi-label">Candidatures actives</div>
+        </div>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-icon" aria-hidden="true"><i data-lucide="target"></i></span>
+        <div>
+          <div class="kpi-value">78</div>
+          <div class="kpi-label">Score moyen</div>
+        </div>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-icon" aria-hidden="true"><i data-lucide="handshake"></i></span>
+        <div>
+          <div class="kpi-value">2</div>
+          <div class="kpi-label">Stages à confirmer</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cols-2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-head"><h3 class="section-title">Carte avec en-tête</h3><span class="badge badge-neutral">Brouillon</span></div>
+        <div class="card-body"><p class="small text-2">Le corps reçoit les formulaires, les listes et les tableaux. L’en-tête reste collé au contenu, jamais flottant.</p></div>
+        <div class="card-foot small text-muted">Pied de carte pour les actions secondaires.</div>
+      </div>
+      <div class="card card-pad stack" style="gap:10px">
+        <div class="tile"><div class="tile-label">Date limite</div><div class="tile-value">15 février 2027</div></div>
+        <div class="tile"><div class="tile-label">Durée</div><div class="tile-value">4 mois</div></div>
+        <div class="divider"></div>
+        <p class="small text-muted">La tuile convient aux métadonnées d’une offre.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="tableaux">
+    <h2 class="section-title">Tableaux</h2>
+    <p class="sg-lead">Toujours dans <code class="mono">.table-wrap</code> pour le défilement horizontal, avec <code class="mono">.num</code> sur les colonnes chiffrées.</p>
+
+    <div class="card" style="margin-top:14px">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Candidat</th><th>Offre</th><th>Score</th><th>Statut</th><th class="num">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Aïssatou Ndiaye</td>
+              <td>Développeur web junior</td>
+              <td class="num">86</td>
+              <td><span class="badge badge-success">Retenue</span></td>
+              <td class="num"><button class="btn btn-secondary btn-sm" type="button">Ouvrir</button></td>
+            </tr>
+            <tr>
+              <td>Mamadou Ba</td>
+              <td>Analyste données</td>
+              <td class="num">61</td>
+              <td><span class="badge badge-warning">En attente</span></td>
+              <td class="num"><button class="btn btn-secondary btn-sm" type="button">Ouvrir</button></td>
+            </tr>
+            <tr>
+              <td>Fatou Sarr</td>
+              <td>Support applicatif</td>
+              <td class="num">44</td>
+              <td><span class="badge badge-error">Refusée</span></td>
+              <td class="num"><button class="btn btn-secondary btn-sm" type="button">Ouvrir</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="score">
+    <h2 class="section-title">Score de correspondance</h2>
+    <p class="sg-lead">Anneau produit par <code class="mono">SM.ui.anneau()</code> : vert à partir de 75, accent entre 50 et 74, ambre en dessous. Le détail chiffré reste toujours affiché à côté.</p>
+
+    <div class="card card-pad">
+      <div class="sg-row" style="gap:28px">
+        <div style="text-align:center">
+          <div class="ring ring-bon" style="width:96px;height:96px" role="img" aria-label="Score de correspondance : 82 sur 100">
+            <svg width="96" height="96" aria-hidden="true">
+              <circle class="ring-track" cx="48" cy="48" r="42" fill="none" stroke-width="6"></circle>
+              <circle class="ring-bar" cx="48" cy="48" r="42" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="47.5"></circle>
+            </svg><span class="ring-val">82</span>
+          </div>
+          <p class="tiny text-muted" style="margin-top:6px">Bon (≥ 75)</p>
+        </div>
+
+        <div style="text-align:center">
+          <div class="ring ring-moyen" style="width:72px;height:72px" role="img" aria-label="Score de correspondance : 64 sur 100">
+            <svg width="72" height="72" aria-hidden="true">
+              <circle class="ring-track" cx="36" cy="36" r="31" fill="none" stroke-width="6"></circle>
+              <circle class="ring-bar" cx="36" cy="36" r="31" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="194.8" stroke-dashoffset="70.1"></circle>
+            </svg><span class="ring-val">64</span>
+          </div>
+          <p class="tiny text-muted" style="margin-top:6px">Moyen (50–74)</p>
+        </div>
+
+        <div style="text-align:center">
+          <div class="ring ring-faible" style="width:56px;height:56px" role="img" aria-label="Score de correspondance : 38 sur 100">
+            <svg width="56" height="56" aria-hidden="true">
+              <circle class="ring-track" cx="28" cy="28" r="24" fill="none" stroke-width="4"></circle>
+              <circle class="ring-bar" cx="28" cy="28" r="24" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="93.5"></circle>
+            </svg><span class="ring-val">38</span>
+          </div>
+          <p class="tiny text-muted" style="margin-top:6px">Faible (&lt; 50)</p>
+        </div>
+
+        <div style="flex:1;min-width:220px">
+          <div class="score-detail"><span>Compétences</span><strong>32 / 60</strong></div>
+          <div class="score-detail"><span>Disponibilité</span><strong>25 / 25</strong></div>
+          <div class="score-detail"><span>Durée</span><strong>15 / 15</strong></div>
+          <p class="tiny text-muted" style="margin-top:8px">Compétences : 32/60 (2 sur 4 requises) ; Disponibilité : 25/25 ; Durée : 15/15.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="progression">
+    <h2 class="section-title">Progression et étapes</h2>
+    <p class="sg-lead">La barre indique un taux de complétude ; les étapes indiquent une position dans un parcours. Ne pas mélanger les deux.</p>
+
+    <div class="cols-2" style="margin-top:14px">
+      <div class="card card-pad stack" style="gap:14px">
+        <div>
+          <div class="row" style="justify-content:space-between"><span class="small strong">Profil complété</span><span class="small text-muted">86 %</span></div>
+          <div class="progress progress-success" style="margin-top:6px"><span style="width:86%"></span></div>
+        </div>
+        <div>
+          <div class="row" style="justify-content:space-between"><span class="small strong">Documents validés</span><span class="small text-muted">60 %</span></div>
+          <div class="progress" style="margin-top:6px"><span style="width:60%"></span></div>
+        </div>
+        <div>
+          <div class="row" style="justify-content:space-between"><span class="small strong">Candidatures abouties</span><span class="small text-muted">25 %</span></div>
+          <div class="progress progress-warn" style="margin-top:6px"><span style="width:25%"></span></div>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <div class="steps">
+          <div class="step fait"><span class="step-dot"><i data-lucide="check" aria-hidden="true" style="width:12px;height:12px"></i></span><span class="step-label">Dossier</span><span class="step-line"></span></div>
+          <div class="step courant"><span class="step-dot">2</span><span class="step-label">Candidature</span><span class="step-line"></span></div>
+          <div class="step"><span class="step-dot">3</span><span class="step-label">Convention</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="timeline">
+    <h2 class="section-title">Chronologie</h2>
+    <p class="sg-lead">Historique d’une candidature ou d’un dossier : l’état actif est accentué, le dernier événement reste en haut.</p>
+
+    <div class="card card-pad">
+      <div class="timeline">
+        <div class="tl-item actif">
+          <span class="tl-dot" aria-hidden="true"></span>
+          <div class="tl-title">Entretien planifié</div>
+          <div class="tl-meta">12 novembre 2026, 10:30 · Sonatel</div>
+        </div>
+        <div class="tl-item ok">
+          <span class="tl-dot" aria-hidden="true"></span>
+          <div class="tl-title">Candidature retenue</div>
+          <div class="tl-meta">8 novembre 2026 · Score 82/100</div>
+        </div>
+        <div class="tl-item ko">
+          <span class="tl-dot" aria-hidden="true"></span>
+          <div class="tl-title">Pièce jointe refusée</div>
+          <div class="tl-meta">5 novembre 2026 · CV illisible</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="messages">
+    <h2 class="section-title">Messages et notifications</h2>
+    <p class="sg-lead">Trois blocs persistants (<code class="mono">.aide</code>, <code class="mono">.alerte</code>, <code class="mono">.notice-erreur</code>) et un toast éphémère pour le résultat d’une action.</p>
+
+    <div class="card card-pad stack" style="gap:12px">
+      <div class="aide"><i data-lucide="info" aria-hidden="true"></i><div><strong>À savoir.</strong> Votre dossier doit être validé par votre professeur référent avant la candidature.</div></div>
+      <div class="alerte"><i data-lucide="alert-triangle" aria-hidden="true"></i><div><strong>Attention.</strong> La date limite de cette offre est dépassée depuis le 20 novembre.</div></div>
+      <div class="notice-erreur"><i data-lucide="x-circle" aria-hidden="true"></i><div><strong>Échec.</strong> Le fichier déposé dépasse 5 Mo.</div></div>
+
+      <hr>
+
+      <div class="sg-inline-toasts">
+        <div class="toast toast-success"><i data-lucide="check-circle-2" aria-hidden="true"></i><div>Candidature envoyée.</div></div>
+        <div class="toast toast-error"><i data-lucide="alert-circle" aria-hidden="true"></i><div>La date limite est dépassée.</div></div>
+        <div class="toast toast-info"><i data-lucide="info" aria-hidden="true"></i><div>Trois nouvelles notifications.</div></div>
+      </div>
+      <div><button class="btn btn-secondary btn-sm" type="button" onclick="sgToast('success')">Afficher un toast réel</button></div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="dialogues">
+    <h2 class="section-title">Dialogues</h2>
+    <p class="sg-lead">Dialogue natif <code class="mono">&lt;dialog&gt;</code> : Échap et clic sur le fond ferment, le focus revient à l’élément déclencheur.</p>
+
+    <div class="card card-pad">
+      <button class="btn btn-primary" type="button" onclick="document.getElementById('sg-dialog').showModal()">Ouvrir la confirmation</button>
+
+      <dialog class="dialog" id="sg-dialog">
+        <div class="dialog-head"><h2 class="dialog-title">Confirmer le choix de stage</h2></div>
+        <div class="dialog-body">
+          <p>Vous confirmez le stage chez <strong>Sonatel</strong> pour 4 mois. Les autres choix de cette campagne passeront en « décliné » et la convention sera créée à préparer.</p>
+        </div>
+        <div class="dialog-foot">
+          <form method="dialog"><button class="btn btn-secondary" type="submit">Annuler</button></form>
+          <form method="dialog"><button class="btn btn-primary" type="submit">Confirmer</button></form>
+        </div>
+      </dialog>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ -->
+  <section class="sg-section" id="etats">
+    <h2 class="section-title">États vides, chargement et données</h2>
+    <p class="sg-lead">Un écran vide explique quoi faire ; un squelette occupe la place exacte du contenu attendu.</p>
+
+    <div class="cols-2" style="margin-top:14px">
+      <div class="card">
+        <div class="empty">
+          <div class="empty-icon" aria-hidden="true"><i data-lucide="inbox"></i></div>
+          <div class="empty-title">Aucune candidature</div>
+          <p class="small">Les candidatures envoyées apparaîtront ici.</p>
+          <button class="btn btn-primary btn-sm" type="button" style="margin-top:12px">Voir les offres</button>
+        </div>
+      </div>
+
+      <div class="card card-pad stack" style="gap:10px">
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton" style="width:70%"></div>
+        <div class="skeleton" style="width:45%"></div>
+        <div class="doc-row">
+          <span class="doc-icon" aria-hidden="true"><i data-lucide="file-text"></i></span>
+          <div style="flex:1;min-width:0">
+            <div class="strong small">CV_Aissatou_Ndiaye.pdf</div>
+            <div class="tiny text-muted">PDF · 240 Ko · validé</div>
+          </div>
+          <button class="icon-btn" type="button" aria-label="Télécharger le CV"><i data-lucide="download" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad" style="margin-top:16px">
+      <p class="label" style="margin-bottom:8px">Barres de répartition</p>
+      <div class="bar-chart">
+        <div class="bar"><i style="height:72%"></i><span class="bar-label">Janv.</span></div>
+        <div class="bar actif"><i style="height:100%"></i><span class="bar-label">Févr.</span></div>
+        <div class="bar"><i style="height:48%"></i><span class="bar-label">Mars</span></div>
+        <div class="bar"><i style="height:64%"></i><span class="bar-label">Avr.</span></div>
+        <div class="bar"><i style="height:36%"></i><span class="bar-label">Mai</span></div>
+      </div>
+    </div>
+
+    <div class="card card-pad" style="margin-top:16px">
+      <p class="label" style="margin-bottom:8px">Aperçu de lettre de motivation</p>
+      <div class="lettre-apercu">Madame, Monsieur,
+
+Étudiante en troisième année de Licence Informatique à l’UCAO, je souhaite rejoindre Sonatel pour un stage de quatre mois à partir de février 2027.
+
+Mes compétences en PHP, JavaScript et SQL correspondent aux missions décrites dans votre offre.
+
+Je reste à votre disposition pour un entretien.
+
+Aïssatou Ndiaye</div>
+    </div>
+  </section>
+
+  <footer class="tiny text-muted" style="margin-top:44px;text-align:center">
+    StageMatch — design system · Les jetons et composants viennent de <span class="mono">css/app.css</span>.
+  </footer>
+</main>
+
+<script>
+  /* Thème : même clé que l'application, donc le choix est partagé. */
+  (function () {
+    var bouton = document.getElementById('sg-theme');
+    function icone() {
+      bouton.innerHTML = document.documentElement.getAttribute('data-theme') === 'dark'
+        ? '<i data-lucide="sun" aria-hidden="true"></i>'
+        : '<i data-lucide="moon" aria-hidden="true"></i>';
+      if (window.lucide) lucide.createIcons();
+    }
+    bouton.addEventListener('click', function () {
+      var suivant = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', suivant);
+      try { localStorage.setItem('stagematch_theme', suivant); } catch (e) { /* ok */ }
+      icone();
+    });
+    icone();
+  })();
+
+  /* Toast de démonstration, sans dépendre de js/ui.js. */
+  function sgToast(type) {
+    var conteneur = document.querySelector('.toasts');
+    if (!conteneur) {
+      conteneur = document.createElement('div');
+      conteneur.className = 'toasts';
+      conteneur.setAttribute('aria-live', 'polite');
+      document.body.appendChild(conteneur);
+    }
+    var variante = type === 'success' ? 'toast-success' : (type === 'error' ? 'toast-error' : 'toast-info');
+    var el = document.createElement('div');
+    el.className = 'toast ' + variante;
+    el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    el.innerHTML = '<i data-lucide="' + (type === 'success' ? 'check-circle-2' : 'info') + '" aria-hidden="true"></i><div>Exemple de notification.</div>';
+    conteneur.appendChild(el);
+    if (window.lucide) lucide.createIcons();
+    setTimeout(function () { el.remove(); }, 4000);
+  }
+</script>
+</body>
+</html>
