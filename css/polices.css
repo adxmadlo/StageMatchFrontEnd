@@ -1,0 +1,44 @@
+/* =====================================================================
+   StageMatch — polices d'affichage (css/polices.css)
+   Deux fontes décoratives auto-hébergées, chargées après app.css.
+   Licences : fonts/LICENCE-bracelet-script.txt, fonts/LICENCE-westbury-press.txt
+   (usage personnel uniquement — licence commerciale à acheter avant mise en ligne).
+   ===================================================================== */
+
+@font-face {
+  font-family: 'Bracelet Script';
+  src: url('../fonts/bracelet-script.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Westbury Press';
+  src: url('../fonts/westbury-press.otf') format('opentype');
+  font-display: swap;
+}
+
+/* Titre de marque : page de connexion. */
+.auth-title {
+  font-family: 'Bracelet Script', 'Segoe Script', cursive;
+  font-size: 39px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+/* Titres de page : tableaux de bord, offres, matching, profil… */
+.page-title {
+  font-family: 'Westbury Press', Georgia, 'Times New Roman', serif;
+  font-size: 27px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  /* Un intitulé d'offre sans espace ne doit pas pousser la page horizontalement. */
+  overflow-wrap: anywhere;
+}
+
+/* Mobile : la police d'affichage est large, on la ramène près du corps de texte
+   pour que « Postuler — <intitulé> » tienne sur deux lignes sans écraser le titre. */
+@media (max-width: 560px) {
+  .page-title { font-size: 23px; line-height: 1.25; }
+}
