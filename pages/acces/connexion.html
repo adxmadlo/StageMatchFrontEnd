@@ -235,7 +235,10 @@
      =================================================================== */
 
   /* Comptes de démonstration : les quatre profils du jeu de données.
-     En démo, le mot de passe n'est pas vérifié ; le rôle vient du compte. */
+     Le mock ne vérifie pas le mot de passe ; l'API réelle si, d'où la constante
+     alignée sur SEED_PASSWORD (backend : config/stagematch.php). */
+  var MDP_DEMO = 'StageMatch2027';
+
   var COMPTES_DEMO = [
     { role: 'Étudiant', nom: 'Aïssatou Ndiaye', email: 'aissatou.ndiaye@ucao.edu.sn', initiales: 'AN' },
     { role: 'Professeur', nom: 'Abdoulaye Diène', email: 'a.diene@ucao.edu.sn', initiales: 'AD' },
@@ -265,7 +268,7 @@
 
         var res = await SM.api.seConnecter({
           email: compte.email,
-          mot_de_passe: 'demo',
+          mot_de_passe: MDP_DEMO,
           se_souvenir: false
         });
 
