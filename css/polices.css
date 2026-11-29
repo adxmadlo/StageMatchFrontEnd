@@ -33,4 +33,12 @@
   font-weight: 400;
   letter-spacing: 0.01em;
   line-height: 1.2;
+  /* Un intitulé d'offre sans espace ne doit pas pousser la page horizontalement. */
+  overflow-wrap: anywhere;
+}
+
+/* Mobile : la police d'affichage est large, on la ramène près du corps de texte
+   pour que « Postuler — <intitulé> » tienne sur deux lignes sans écraser le titre. */
+@media (max-width: 560px) {
+  .page-title { font-size: 23px; line-height: 1.25; }
 }
