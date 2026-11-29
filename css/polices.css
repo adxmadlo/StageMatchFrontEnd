@@ -37,12 +37,16 @@
   overflow-wrap: anywhere;
 }
 
-/* En-tête : le bloc titre + sous-titre doit pouvoir se réduire, sinon un sous-titre
-   long pousse les boutons d'action sur une deuxième ligne sur grand écran.
-   Le sous-titre passe à la ligne, les boutons restent à droite du titre. */
-.page-header > div:first-child {
-  min-width: 0;
-  flex: 1 1 0;
+/* En-tête : au-delà de 700 px, le bloc titre + sous-titre doit pouvoir se réduire,
+   sinon un sous-titre long pousse les boutons d'action sur une deuxième ligne.
+   Le sous-titre passe à la ligne, les boutons restent à droite du titre.
+   En dessous, on laisse le comportement d'origine : les actions passent sous le titre,
+   car réduire ce bloc y étranglerait le sous-titre sur mobile. */
+@media (min-width: 701px) {
+  .page-header > div:first-child {
+    min-width: 0;
+    flex: 1 1 0;
+  }
 }
 
 /* Mobile : la police d'affichage est large, on la ramène près du corps de texte
