@@ -8,7 +8,7 @@ SM.PARTIALS = SM.PARTIALS || {};
 SM.PARTIALS.sidebarEntreprise = `
 <nav class="sidebar-inner" aria-label="Navigation de l’espace entreprise">
   <a class="brand" href="../entreprise/tableau-de-bord.html">
-    <span class="brand-mark" aria-hidden="true"><i data-lucide="building-2"></i></span>
+    <span class="brand-mark" aria-hidden="true" style="background:#fff;border:1px solid rgba(15,23,42,.08)"><img src="../../img/logo.png" alt="" width="28" height="28" draggable="false" style="width:28px;height:28px;object-fit:contain;display:block"></span>
     <span>
       <span class="brand-name">StageMatch</span>
       <span class="brand-tag">Espace entreprise</span>
